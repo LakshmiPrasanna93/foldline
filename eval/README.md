@@ -2,7 +2,7 @@
 
 > Phase 2 of the [PRD](../docs/PRD.md): replace the Phase 1 rules engine with real LLM calls, and decide go/no-go using measured gates instead of a demo.
 
-**Status:** harness built and tested · keyword baseline measured (8/12 gates) · LLM run pending an API key
+**Status:** harness built and tested · keyword baseline measured (8/12 gates) · LLM run pending (now runs on a free-tier key)
 
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
@@ -68,12 +68,25 @@ Full reports: [`results/baseline/REPORT.md`](results/baseline/REPORT.md), with p
 ```bash
 cd eval
 pip install -r requirements.txt
-python -m pytest -q tests                     # 10 product-logic tests, no key needed
+python -m pytest -q tests                     # 13 product-logic tests, no key needed
 python run_eval.py --provider baseline        # keyword rules, no key needed
-export ANTHROPIC_API_KEY=...                  # then the real run (~80 calls on Haiku)
-python run_eval.py --provider claude --price-in <USD/MTok> --price-out <USD/MTok>
 ```
-`--strict` exits non-zero when any gate fails, for CI. `--model` switches the model.
+
+**LLM run on a free key (Gemini):** get a key at [aistudio.google.com](https://aistudio.google.com) → *Get API key*, then:
+```bash
+export GEMINI_API_KEY=...                     # Windows PowerShell: $env:GEMINI_API_KEY="..."
+python run_eval.py --provider gemini --rpm 8  # ~85 calls, ~10 min on the free tier
+```
+
+| Provider | Key env var | Default model | Cost |
+|---|---|---|---|
+| `gemini` | `GEMINI_API_KEY` | `gemini-2.5-flash` | Free tier |
+| `groq` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | Free tier |
+| `openrouter` | `OPENROUTER_API_KEY` | `meta-llama/llama-3.3-70b-instruct:free` | Free models |
+| `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | Paid, < $1 per run |
+| `openai-compat` | `OPENAI_COMPAT_API_KEY` + `--base-url` | set with `--model` | Any OpenAI-compatible API |
+
+All providers use the same prompts, forced tool calls, `temperature=0` and pipeline; only the transport differs, so results are comparable model to model. `--model` overrides the default, `--rpm` throttles requests for free-tier limits, `--strict` exits non-zero when any gate fails (for CI), and `--price-in/--price-out` (USD per million tokens) adds a cost estimate. Results go to `results/<provider>/`.
 
 ## Not covered yet
 - Live Gmail (`gmail.readonly`). This run reads the golden set from a file

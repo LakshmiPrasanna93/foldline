@@ -3,6 +3,8 @@
 - BaselineProvider: keyword rules (what the Phase 1 prototype approximates).
   Runs with no API key, so the harness always works end to end.
 - ClaudeProvider: real LLM calls with forced-tool JSON output.
+- OpenAICompatProvider: the same calls through any OpenAI-compatible API
+  (Gemini, Groq, OpenRouter...), so the pilot can run on a free-tier key.
 
 Interface: screen(email) -> dict, triage(email, feedback=None) -> dict,
 group_stories(cards) -> list[list[str]], plus a `usage` record.
@@ -191,9 +193,103 @@ def _repair_groups(groups: list, ids: list) -> list:
     return fixed
 
 
-def make_provider(name: str, profile: dict, model: str):
+# ---------- OpenAI-compatible APIs (free tiers: Gemini, Groq, OpenRouter)
+
+# preset -> (base_url, env var holding the key, default model)
+PRESETS = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY", "gemini-2.5-flash"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "meta-llama/llama-3.3-70b-instruct:free"),
+}
+NULL_TOKEN = "none"  # stands in for JSON null, which some APIs reject in enums
+
+
+def to_openai_tool(tool: dict) -> dict:
+    """Anthropic tool -> OpenAI function tool, with a schema strict APIs accept.
+
+    Union types like ["string", "null"] become "string", and a null enum value
+    becomes NULL_TOKEN; `from_openai_args` maps it back to None.
+    """
+    def clean(node):
+        if isinstance(node, dict):
+            out = {}
+            for k, v in node.items():
+                if k == "type" and isinstance(v, list):
+                    v = next(t for t in v if t != "null")
+                elif k == "enum":
+                    v = [NULL_TOKEN if x is None else x for x in v]
+                out[k] = clean(v)
+            return out
+        if isinstance(node, list):
+            return [clean(x) for x in node]
+        return node
+
+    return {"type": "function", "function": {
+        "name": tool["name"], "description": tool["description"], "parameters": clean(tool["input_schema"])}}
+
+
+def from_openai_args(tool: dict, args: dict) -> dict:
+    props = tool["input_schema"].get("properties", {})
+    for k, spec in props.items():
+        if None in spec.get("enum", []) and args.get(k) in (NULL_TOKEN, "", "null"):
+            args[k] = None
+    return args
+
+
+class OpenAICompatProvider(ClaudeProvider):
+    """Same prompts, tools and pipeline as ClaudeProvider; only the transport differs."""
+
+    def __init__(self, profile: dict, preset: str, model: str | None = None, client=None,
+                 base_url: str | None = None, rpm: float = 0):
+        default_url, key_env, default_model = PRESETS.get(preset, (None, "OPENAI_COMPAT_API_KEY", None))
+        self.name = preset
+        self.min_gap_s = 60.0 / rpm if rpm else 0.0
+        self._last = 0.0
+        if client is None:
+            try:
+                from openai import OpenAI  # imported lazily so baseline runs need no SDK
+            except ImportError:
+                raise SystemExit("Install the SDK first: pip install openai")
+            key = os.environ.get(key_env)
+            if not key:
+                raise SystemExit(f"{key_env} is not set. Export your {preset} API key first.")
+            url = base_url or default_url
+            if not url:
+                raise SystemExit("--base-url is required for a custom OpenAI-compatible API.")
+            client = OpenAI(api_key=key, base_url=url, max_retries=6)
+        super().__init__(profile, model=model or default_model, client=client)
+
+    def _call(self, system: str, user: str, tool: dict, max_tokens: int = 600) -> dict:
+        if self.min_gap_s:  # stay under free-tier requests-per-minute limits
+            wait = self._last + self.min_gap_s - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.monotonic()
+        t0 = time.perf_counter()
+        resp = self.client.chat.completions.create(
+            model=self.model,
+            max_tokens=max_tokens,
+            temperature=0,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            tools=[to_openai_tool(tool)],
+            tool_choice={"type": "function", "function": {"name": tool["name"]}},
+        )
+        self.usage.latencies_s.append(time.perf_counter() - t0)
+        self.usage.calls += 1
+        if getattr(resp, "usage", None):
+            self.usage.input_tokens += resp.usage.prompt_tokens or 0
+            self.usage.output_tokens += resp.usage.completion_tokens or 0
+        for call in resp.choices[0].message.tool_calls or []:
+            if call.function.name == tool["name"]:
+                return from_openai_args(tool, json.loads(call.function.arguments))
+        raise RuntimeError(f"Model did not call {tool['name']}")
+
+
+def make_provider(name: str, profile: dict, model: str | None, base_url: str | None = None, rpm: float = 0):
     if name == "baseline":
         return BaselineProvider(profile)
     if name == "claude":
-        return ClaudeProvider(profile, model=model)
+        return ClaudeProvider(profile, model=model or "claude-haiku-5-5")
+    if name in PRESETS or name == "openai-compat":
+        return OpenAICompatProvider(profile, name, model=model, base_url=base_url, rpm=rpm)
     raise ValueError(name)

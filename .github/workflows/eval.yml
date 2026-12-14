@@ -25,6 +25,11 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         if: env.ANTHROPIC_API_KEY != ''
         run: python run_eval.py --provider claude --strict
+      - name: LLM eval on Gemini free tier (runs only when the GEMINI_API_KEY secret is set)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY != ''
+        run: python run_eval.py --provider gemini --rpm 8
       - uses: actions/upload-artifact@v4
         if: always()
         with:

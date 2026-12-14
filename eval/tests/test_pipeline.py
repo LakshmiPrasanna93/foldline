@@ -144,3 +144,55 @@ def test_metrics_perfect_oracle_passes_all_prd_gates():
 
     run = run_pipeline(NO_GOLD, PROFILE, Oracle(PROFILE))
     assert all(g["pass"] for g in score_run(EMAILS, run, PROFILE)["gates"])
+
+
+# ---------- OpenAI-compatible provider (Gemini / Groq / OpenRouter free tiers)
+
+from foldline_eval.providers import OpenAICompatProvider, to_openai_tool  # noqa: E402
+from foldline_eval import prompts  # noqa: E402
+
+
+class StubOpenAI:
+    """Answers chat.completions.create with a tool call, reusing the Anthropic-style scripts."""
+
+    def __init__(self, script, null_as="none"):
+        self.script, self.requests, self.null_as = script, [], null_as
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def _create(self, **kw):
+        self.requests.append(kw)
+        name = kw["tools"][0]["function"]["name"]
+        # adapt to the script's Anthropic-shaped view: user message only
+        payload = self.script(name, {"messages": [kw["messages"][1]], "tools": [{"name": name}]})
+        payload = {k: (self.null_as if v is None else v) for k, v in payload.items()}
+        call = SimpleNamespace(function=SimpleNamespace(name=name, arguments=json.dumps(payload)))
+        msg = SimpleNamespace(tool_calls=[call])
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)],
+                               usage=SimpleNamespace(prompt_tokens=100, completion_tokens=20))
+
+
+def test_openai_schema_has_no_null_unions():
+    fn = to_openai_tool(prompts.TRIAGE_TOOL)["function"]["parameters"]["properties"]["topic"]
+    assert fn["type"] == "string" and None not in fn["enum"] and "none" in fn["enum"]
+
+
+def test_openai_compat_forces_tool_and_maps_null_back():
+    def irrelevant(tool, kw):
+        out = happy_script(tool, kw)
+        if tool == "record_triage":
+            out.update(label="irrelevant", topic=None)
+        return out
+
+    client = StubOpenAI(irrelevant)
+    p = OpenAICompatProvider(PROFILE, "gemini", client=client)
+    run = run_pipeline([BY_ID["E03"]], PROFILE, p)
+    for r in client.requests:
+        assert r["tool_choice"]["function"]["name"] == r["tools"][0]["function"]["name"] and r["temperature"] == 0
+        assert r["messages"][0]["role"] == "system" and "<email>" in client.requests[0]["messages"][1]["content"]
+    assert run["rows"][0]["topic"] is None and run["rows"][0]["outcome"] == "filtered"
+    assert p.usage.calls == len(client.requests) and p.model == "gemini-2.5-flash"
+
+
+def test_openai_compat_runs_full_golden_set_end_to_end():
+    run = run_pipeline(NO_GOLD, PROFILE, OpenAICompatProvider(PROFILE, "groq", client=StubOpenAI(happy_script)))
+    assert sum(run["counts"].values()) == len(NO_GOLD)

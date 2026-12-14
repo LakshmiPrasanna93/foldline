@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 
 from foldline_eval.metrics import score_run  # noqa: E402
 from foldline_eval.pipeline import run_pipeline  # noqa: E402
-from foldline_eval.providers import make_provider  # noqa: E402
+from foldline_eval.providers import PRESETS, make_provider  # noqa: E402
 
 
 def load(data_dir: Path):
@@ -32,8 +32,12 @@ def load(data_dir: Path):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=["baseline", "claude"], default="baseline")
-    ap.add_argument("--model", default="claude-haiku-5-5")
+    ap.add_argument("--provider", default="baseline",
+                    choices=["baseline", "claude", *PRESETS, "openai-compat"],
+                    help="gemini / groq / openrouter use free-tier OpenAI-compatible APIs")
+    ap.add_argument("--model", help="defaults: claude-haiku-5-5, or the preset's model")
+    ap.add_argument("--base-url", help="only for --provider openai-compat")
+    ap.add_argument("--rpm", type=float, default=0, help="max requests per minute (use ~10 on free tiers)")
     ap.add_argument("--data", default=str(HERE / "data"))
     ap.add_argument("--out", default=str(HERE / "results"))
     ap.add_argument("--price-in", type=float, help="USD per million input tokens (optional)")
@@ -42,7 +46,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     profile, emails = load(Path(a.data))
-    provider = make_provider(a.provider, profile, a.model)
+    provider = make_provider(a.provider, profile, a.model, base_url=a.base_url, rpm=a.rpm)
     run = run_pipeline([{k: v for k, v in e.items() if k != "gold"} for e in emails], profile, provider)
     scored = score_run(emails, run, profile)
     usage = provider.usage.as_dict()
@@ -51,7 +55,7 @@ def main(argv=None) -> int:
 
     meta = {
         "provider": a.provider,
-        "model": a.model if a.provider == "claude" else "keyword-rules",
+        "model": "keyword-rules" if a.provider == "baseline" else provider.model,
         "run_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "emails": len(emails),
     }
