@@ -5,7 +5,7 @@
 | **Owner** | Lakshmi Prasanna |
 | **Status** | Prototype complete (17/17 test cases pass) · pilot designed |
 | **Version** | v1 (email-only) |
-| **Last updated** | Nov 2026 |
+| **Last updated** | Dec 2026 |
 
 > Template: Problem · Users · Goals & metrics · Scope · Non-goals · Risks & open questions, extended with Solution, Requirements, Human control, Evaluation and Rollout for an agent product. All prototype data is fictional.
 
@@ -48,7 +48,7 @@
 - Only the 5–7 newsletters in personal Gmail, `Newsletters` label, `gmail.readonly`.
 - Daily run at 6:00 am (user TZ) on mail since the last successful run; prototype uses a *Run now* button.
 - Commute mode: 15 min, up to 10 cards, never padded.
-- Briefing, Saved, Activity log, Settings tabs + Evaluator mode.
+- Briefing, Saved, Activity log, Settings tabs + Evaluator mode. *The prototype covers the Briefing and an audit log only.*
 
 **Expansion criterion:** add a second platform only after email meets eval thresholds and beats the manual 15-min baseline.
 
@@ -144,7 +144,7 @@
 | B7 | Gmail state unchanged after every run |
 
 ## Evaluation
-- **Golden set:** 42 items = 31 fictional test emails + 11 hand-labelled real newsletters (ID, sender, link, labels only).
+- **Golden set:** 44 fictional emails in the pilot (`eval/data/golden_emails.jsonl`). The original plan was 42: 31 fictional + 11 real newsletters.
 - **Fictional inputs:** approved senders T1–T3, unapproved T9; 20 emails run 1, 10 run 2, R5 for the card-limit test.
 
 **Expected sample runs**
@@ -156,7 +156,7 @@
 
 Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchanged.
 
-**Test set (17 cases) — all pass**
+**Test set (17 cases) — all pass** · executable in `prototype/tests/engine.test.js`
 | Group | Cases | Pass rule | Result |
 |---|---|---|---|
 | Happy path | TC1 insight shown & saved · TC1b change topic then Save · TC2 feedback changes scores | Match expected | ✅ |

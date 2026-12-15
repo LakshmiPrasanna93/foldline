@@ -1,12 +1,12 @@
 # Foldline: an AI agent that turns newsletter overload into a 15-minute briefing
 
 > **Role:** Product Manager (problem framing, PRD, agent design, evals, prototype)<br>
-> **Status:** Prototype complete · all 17 test cases pass · pilot designed<br>
+> **Status:** Rules prototype working · 17/17 test cases pass · LLM pilot built, not yet scored<br>
 > **Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
 
 **▶ Try it live:** [lakshmiprasanna93.github.io/foldline/prototype](https://lakshmiprasanna93.github.io/foldline/prototype/) (runs in the browser on fictional sample data)
 
-> **Prototype, not production.** Gmail, the LLM and Google Sheets are simulated by a rules engine. The 17 test cases validate the product logic and safety boundaries; LLM quality is measured in the pilot (section 7).
+> **Prototype, not production.** The demo runs a [rules engine](prototype/engine.js) over 30 fictional emails. Gmail is a read-only stand-in, and there is no LLM or Google Sheets behind it. The 17 test cases check product logic and safety boundaries on that fictional data; LLM quality is a separate question for the pilot (section 7).
 
 ## TL;DR
 - Senior PMs follow ~20 sources but have only 10–20 minutes of reading time.
@@ -15,6 +15,8 @@
 - The agent never writes to Gmail. The user makes every keep/drop decision.
 
 ## Prototype results
+Run them yourself, with nothing to install beyond Node 18+: `node --test prototype/tests/engine.test.js`
+
 | Group | Cases | Result |
 |---|---|---|
 | Happy path | 3 (show & save, change topic, feedback changes scores) | ✅ Pass |
@@ -25,7 +27,7 @@
 **Sample-run reconciliation (every email ends in exactly one outcome):**
 - **Run 1:** 20 emails = 5 cards + 5 merged + 2 unsure + 3 flagged + 4 filtered + 1 dropped
 - **Run 2:** 10 emails = 6 cards + 3 suppressed (seen story) + 1 flagged
-- **Feedback effect:** topic A ranked up (1.20), topic B ranked down (0.80) but still shown, and the control topic stayed at neutral (1.00).
+- **Feedback effect:** in Run 1, mark an LLM evaluations card *Interested* and the PM career card *Not interested*. In Run 2 those topics score 1.20 and 0.80, and the order changes. Nothing is hidden, and AI agents stays at 1.00.
 
 ## 1. Problem
 - **Today's loop:** open Gmail → find newsletters → judge relevance → skim → check for repeats → forward to a self-chat → run out of time.
@@ -85,12 +87,12 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
-**Golden set:** 42 items (31 fictional test emails + 11 hand-labelled newsletters, stored as IDs and labels only).
+**Golden set:** 44 fictional emails. The PRD first planned 42, including 11 real newsletters; the pilot uses fictional emails only, so the full set can be public.
 
 ## 8. Rollout
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| 1 · Prototype ✅ | Rules engine with simulated Gmail, LLM and Sheets | All 17 test cases pass (met) |
+| 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 17 test cases pass (met) |
 | 2 · Pilot | Live read-only Gmail; the LLM returns JSON; state in Google Sheets | Golden-set thresholds met; ≥ 2× baseline |
 | 3 · Expand | 5-min mode, schedule, second source | Phase 2 exit met |
 
@@ -110,7 +112,7 @@ Real LLM pipeline (safety screen → triage → grounding check → dedup) score
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD
-- [`prototype/index.html`](prototype/index.html): interactive prototype (fictional data)
+- [`prototype/`](prototype/): interactive prototype: rules engine, fictional emails and the 17 test cases
 - [`eval/`](eval/README.md): Phase 2 pilot: LLM pipeline, golden set, eval harness, tests
 
 ---

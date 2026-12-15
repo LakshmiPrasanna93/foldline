@@ -26,7 +26,7 @@ The golden set is designed to target those jobs:
 All calls use `temperature=0`, forced tool use (schema-valid JSON) and `<email>` tags marking the content as untrusted data.
 
 ## Golden set (`data/golden_emails.jsonl`)
-44 fictional emails, labeled by hand. No real newsletter content is committed.
+44 fictional emails, labeled against the PRD rules. An independent review of the labels is still open. No real newsletter content is committed.
 
 | Bucket | n | Tests |
 |---|---|---|
