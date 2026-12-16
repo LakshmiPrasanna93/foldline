@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model
+        default: gemini-3.5-flash-lite
+
+permissions:
+  contents: read
 
 jobs:
   prototype:
@@ -32,16 +39,18 @@ jobs:
         run: python -m pytest -q tests
       - name: Baseline eval
         run: python run_eval.py --provider baseline
-      - name: LLM eval (runs only when the ANTHROPIC_API_KEY secret is set)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        if: env.ANTHROPIC_API_KEY != ''
-        run: python run_eval.py --provider claude --strict
-      - name: LLM eval on Gemini free tier (runs only when the GEMINI_API_KEY secret is set)
+      - name: LLM eval (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        if: env.GEMINI_API_KEY != ''
-        run: python run_eval.py --provider gemini --rpm 8
+          MODEL: ${{ inputs.model }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add a GEMINI_API_KEY repository secret first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          python run_eval.py --provider gemini --model "$MODEL" --rpm 8
+          tee -a "$GITHUB_STEP_SUMMARY" < results/gemini/REPORT.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:

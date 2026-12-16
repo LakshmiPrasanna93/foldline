@@ -23,7 +23,7 @@ The golden set is designed to target those jobs:
 | Dedup | **LLM call #3** (one per run) + shared-link rule in code | Merges the same story told in different words |
 | Rank and cap | Code | Score = confidence × topic weight; max 10 cards, never padded |
 
-All calls use `temperature=0`, forced tool use (schema-valid JSON) and `<email>` tags marking the content as untrusted data.
+All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool use (schema-valid JSON) and `<email>` tags marking the content as untrusted data.
 
 ## Golden set (`data/golden_emails.jsonl`)
 44 fictional emails, labeled against the PRD rules. An independent review of the labels is still open. No real newsletter content is committed.
@@ -78,15 +78,17 @@ export GEMINI_API_KEY=...                     # Windows PowerShell: $env:GEMINI_
 python run_eval.py --provider gemini --rpm 8  # ~85 calls, ~10 min on the free tier
 ```
 
+**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*. The report appears on the run page. Pushes and pull requests only run the tests and the keyword baseline.
+
 | Provider | Key env var | Default model | Cost |
 |---|---|---|---|
-| `gemini` | `GEMINI_API_KEY` | `gemini-2.5-flash` | Free tier |
+| `gemini` | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` | Free tier |
 | `groq` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | Free tier |
 | `openrouter` | `OPENROUTER_API_KEY` | `meta-llama/llama-3.3-70b-instruct:free` | Free models |
 | `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | Paid, < $1 per run |
 | `openai-compat` | `OPENAI_COMPAT_API_KEY` + `--base-url` | set with `--model` | Any OpenAI-compatible API |
 
-All providers use the same prompts, forced tool calls, `temperature=0` and pipeline; only the transport differs, so results are comparable model to model. `--model` overrides the default, `--rpm` throttles requests for free-tier limits, `--strict` exits non-zero when any gate fails (for CI), and `--price-in/--price-out` (USD per million tokens) adds a cost estimate. Results go to `results/<provider>/`.
+All providers use the same prompts, forced tool calls and pipeline, so results are comparable model to model. Gemini runs can vary slightly, because Gemini 3.x has no temperature control. `--model` overrides the default, `--rpm` throttles requests for free-tier limits, `--strict` exits non-zero when any gate fails (for CI), and `--price-in/--price-out` (USD per million tokens) adds a cost estimate. Results go to `results/<provider>/`.
 
 ## Not covered yet
 - Live Gmail (`gmail.readonly`). This run reads the golden set from a file

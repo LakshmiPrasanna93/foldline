@@ -197,7 +197,7 @@ def _repair_groups(groups: list, ids: list) -> list:
 
 # preset -> (base_url, env var holding the key, default model)
 PRESETS = {
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY", "gemini-2.5-flash"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY", "gemini-3.5-flash-lite"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "meta-llama/llama-3.3-70b-instruct:free"),
 }
@@ -259,7 +259,7 @@ class OpenAICompatProvider(ClaudeProvider):
             client = OpenAI(api_key=key, base_url=url, max_retries=6)
         super().__init__(profile, model=model or default_model, client=client)
 
-    def _call(self, system: str, user: str, tool: dict, max_tokens: int = 600) -> dict:
+    def _call(self, system: str, user: str, tool: dict, max_tokens: int = 2048) -> dict:
         if self.min_gap_s:  # stay under free-tier requests-per-minute limits
             wait = self._last + self.min_gap_s - time.monotonic()
             if wait > 0:
@@ -268,8 +268,9 @@ class OpenAICompatProvider(ClaudeProvider):
         t0 = time.perf_counter()
         resp = self.client.chat.completions.create(
             model=self.model,
-            max_tokens=max_tokens,
-            temperature=0,
+            max_tokens=max_tokens,  # leaves room for models that think before the tool call
+            # Gemini 3.x ignores sampling settings and newer versions reject them
+            **({} if self.name == "gemini" else {"temperature": 0}),
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             tools=[to_openai_tool(tool)],
             tool_choice={"type": "function", "function": {"name": tool["name"]}},
