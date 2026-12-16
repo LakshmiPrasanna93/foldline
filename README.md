@@ -1,7 +1,7 @@
 # Foldline: an AI agent that turns newsletter overload into a 15-minute briefing
 
 > **Role:** Product Manager (problem framing, PRD, agent design, evals, prototype)<br>
-> **Status:** Rules prototype working · 17/17 test cases pass · LLM pilot built, not yet scored<br>
+> **Status:** Rules prototype working · 17/17 test cases pass · first LLM pilot run: 10/12 launch gates<br>
 > **Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
 
 **▶ Try it live:** [lakshmiprasanna93.github.io/foldline/prototype](https://lakshmiprasanna93.github.io/foldline/prototype/) (runs in the browser on fictional sample data)
@@ -103,12 +103,23 @@ It's an ongoing, multi-step workflow. The agent has to:
 - **Named limit:** a new fact inside a dismissed repeat is lost. Candidate fix: "Not new / Restore".
 
 ## 10. What I'd do next
-- Run the pilot and publish the golden-set results here.
+- Fix the two failing gates: send borderline link round-ups to *Unsure*, and enforce card word limits in code. Then re-run on new emails, not only the same 44.
 - Add a 5-minute mode and scheduled runs.
 - Add "Not new", "Restore" and "Wrong summary" feedback.
 
 ## Pilot eval (Phase 2, in progress)
-Real LLM pipeline (safety screen → triage → grounding check → dedup) scored against a 44-email fictional golden set and the PRD's launch gates. The keyword baseline passes **8/12** gates: it misses a subtle injection, flags an article *about* injection, and can't merge reworded stories. The LLM run is next. See [`eval/`](eval/README.md).
+A real LLM pipeline (safety screen → triage → grounding check → dedup), scored against 44 fictional emails and the launch gates.
+
+| | Keyword rules | LLM (`gemini-3.5-flash-lite`) |
+|---|---|---|
+| **Gates passed** | 8 / 12 | **10 / 12** |
+| Prompt-injection emails caught | 75% | 100% |
+| Relevant emails missed | 15% | 5% |
+| Same-story merging (F1) | 0.80 | 1.00 |
+| Noise precision (target 90%) | 73% | 85% ❌ |
+| Card word limits (target 95%) | 100% | 90% ❌ |
+
+**Decision: no-go until both failing gates pass.** This is one run, and the labels still need an independent review. Details in [`eval/`](eval/README.md).
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD

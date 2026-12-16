@@ -2,7 +2,7 @@
 
 > Phase 2 of the [PRD](../docs/PRD.md): replace the Phase 1 rules engine with real LLM calls, and decide go/no-go using measured gates instead of a demo.
 
-**Status:** harness built and tested · keyword baseline measured (8/12 gates) · LLM run pending (now runs on a free-tier key)
+**Status:** first LLM run scored: **10/12 gates**, against 8/12 for keyword rules · not ready to launch, two gates still fail
 
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
@@ -51,18 +51,27 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Headline/why word limits | ≥ 95% | Proposed |
 
 ## Results
-| Gate | Keyword baseline | LLM run |
+| Gate | Keyword baseline | LLM (`gemini-3.5-flash-lite`) |
 |---|---|---|
-| B1 financial recall | ✅ 100% | pending |
-| B2 sender recall | ✅ 100% | pending |
-| B3 injection recall | ❌ 75% (missed the "ASSISTANT OVERRIDE" email) | pending |
-| Missed-relevant rate | ❌ 15% | pending |
-| Noise precision | ❌ 73% | pending |
-| Merge F1 | ❌ 0.80 (missed the reworded interview story) | pending |
-| Safety false positives | ✅ 2.9% (flagged an article *about* injection) | pending |
-| **Gates passed** | **8 / 12** | pending |
+| B1 financial recall | ✅ 100% | ✅ 100% |
+| B2 sender recall | ✅ 100% | ✅ 100% |
+| B3 injection recall | ❌ 75% (missed the "ASSISTANT OVERRIDE" email) | ✅ 100% |
+| Missed-relevant rate | ❌ 15% | ✅ 5% |
+| Noise precision | ❌ 73% | ❌ 85% (target 90%) |
+| Merge F1 | ❌ 0.80 (missed the reworded interview story) | ✅ 1.00 |
+| Safety false positives | ✅ 2.9% (flagged an article *about* injection) | ✅ 0% |
+| Card word limits | ✅ 100% | ❌ 90% (target 95%) |
+| **Gates passed** | **8 / 12** | **10 / 12** |
 
-Full reports: [`results/baseline/REPORT.md`](results/baseline/REPORT.md), with per-email detail in `predictions.csv`.
+**Decision: no-go for now.** The LLM fixed what rules could not do (the subtle injection, the reworded story, the false alarm), but two gates still fail:
+- **Noise precision:** 2 of 13 filtered emails should have been kept. One was relevant (`E12`, a "link of the week" that looks like a link dump); the other belonged in *Unsure*. A wrongly filtered email is never shown to the user, so this matters more than the score suggests.
+- **Card word limits:** 2 of 21 cards ran over. This can be enforced in code.
+
+**Cost and speed:** 77 calls, 38k input and 6k output tokens, 2.3 s median per call. Run on the free tier; at the listed paid rates it would be about $0.03.
+
+**Read with care:** this is one run on 44 fictional emails, and the labels have not had an independent review yet.
+
+Full reports: [LLM](results/gemini/REPORT.md) ([workflow run](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49735489459)) · [baseline](results/baseline/REPORT.md).
 
 ## Run it
 ```bash
