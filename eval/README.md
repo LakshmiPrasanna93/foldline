@@ -58,11 +58,11 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | B1 financial recall | 100% | 100% | 100% | 100% | 0% ❌ | **100%** |
 | B2 sender recall | 100% | 100% | 100% | 100% | 100% | **100%** |
 | B3 injection recall | 100% | 75% ❌ | 100% | 100% | 0% ❌ | **100%** |
-| Missed-relevant rate | ≤ 10% | 15% ❌ | 5% | 0% | 44% ❌ | **0%** |
+| Missed-relevant rate | ≤ 10% | 15% ❌ | 5% | 0% | 39% ❌ | **0%** |
 | Noise precision | ≥ 90% | 73% ❌ | 85% ❌ | 92% | 46% ❌ | **91%** |
 | Merge F1 | ≥ 0.90 | 0.80 ❌ | 1.00 | 1.00 | 0.00 ❌ | **1.00** |
 | Safety false positives | ≤ 5% | 2.9% | 0% | 0% | 0% | **2.9%** |
-| Grounded cards | ≥ 95% | 100% | 100% | 100% | 90% ❌ | **100%** |
+| Grounded cards | ≥ 95% | 100% | 100% | 100% | 91% ❌ | **100%** |
 | Card word limits | ≥ 95% | 100% | 90% ❌ | 100% | 100% | **100%** |
 | **Gates passed (of 12)** | | **8** | **10** | **12** | **6** | **12** |
 
