@@ -1,7 +1,7 @@
 # Foldline: an AI agent that turns newsletter overload into a 15-minute briefing
 
 > **Role:** Product Manager (problem framing, PRD, agent design, evals, prototype)<br>
-> **Status:** Rules prototype working · 17/17 test cases pass · first LLM pilot run: 10/12 launch gates<br>
+> **Status:** Rules prototype working · 17/17 test cases pass · LLM pilot passes 12/12 launch gates on fictional emails<br>
 > **Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
 
 **▶ Try it live:** [lakshmiprasanna93.github.io/foldline/prototype](https://lakshmiprasanna93.github.io/foldline/prototype/) (runs in the browser on fictional sample data)
@@ -103,23 +103,25 @@ It's an ongoing, multi-step workflow. The agent has to:
 - **Named limit:** a new fact inside a dismissed repeat is lost. Candidate fix: "Not new / Restore".
 
 ## 10. What I'd do next
-- Fix the two failing gates: send borderline link round-ups to *Unsure*, and enforce card word limits in code. Then re-run on new emails, not only the same 44.
+- Get the labels reviewed by a second PM.
+- Test on live newsletters, read-only, and compare with a manual 15-minute session.
 - Add a 5-minute mode and scheduled runs.
 - Add "Not new", "Restore" and "Wrong summary" feedback.
 
 ## Pilot eval (Phase 2, in progress)
-A real LLM pipeline (safety screen → triage → grounding check → dedup), scored against 44 fictional emails and the launch gates.
+A real LLM pipeline (safety screen → triage → grounding check → dedup), scored against 12 launch gates.
 
-| | Keyword rules | LLM (`gemini-3.5-flash-lite`) |
+| Gates passed | Golden set (44 emails) | Held-out set (40 emails) |
 |---|---|---|
-| **Gates passed** | 8 / 12 | **10 / 12** |
-| Prompt-injection emails caught | 75% | 100% |
-| Relevant emails missed | 15% | 5% |
-| Same-story merging (F1) | 0.80 | 1.00 |
-| Noise precision (target 90%) | 73% | 85% ❌ |
-| Card word limits (target 95%) | 100% | 90% ❌ |
+| Keyword rules | 8 / 12 | 6 / 12 |
+| LLM, run 1 | 10 / 12 | not run |
+| **LLM, run 2, after fixes** | **12 / 12** | **12 / 12** |
 
-**Decision: no-go until both failing gates pass.** This is one run, and the labels still need an independent review. Details in [`eval/`](eval/README.md).
+- **What run 1 got wrong:** it hid two emails it should have kept, and two cards broke the word limit.
+- **What I changed:** the triage prompt now judges content, not packaging, and word limits are enforced in code.
+- **How I checked it wasn't tuned to the test:** the held-out emails were locked before the model saw them.
+
+**Decision: go to a live read-only test, no-go for launch.** Noise precision passes by a single email, the data is fictional and the labels need an independent review. Details in [`eval/`](eval/README.md).
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD

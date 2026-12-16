@@ -2,7 +2,7 @@
 
 > Phase 2 of the [PRD](../docs/PRD.md): replace the Phase 1 rules engine with real LLM calls, and decide go/no-go using measured gates instead of a demo.
 
-**Status:** first LLM run scored: **10/12 gates**, against 8/12 for keyword rules · not ready to launch, two gates still fail
+**Status:** LLM passes **12/12 gates** on the golden set and on a held-out set (first run: 10/12) · ready for a live read-only test, not for launch
 
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
@@ -38,6 +38,8 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | B2 unapproved sender | 2 | |
 | No source link | 1 | |
 
+**Held-out set (`data/holdout_emails.jsonl`):** 40 more fictional emails, never used to tune prompts. Run it with `--set holdout`.
+
 ## Launch gates
 | Gate | Target | Source |
 |---|---|---|
@@ -51,33 +53,45 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Headline/why word limits | ≥ 95% | Proposed |
 
 ## Results
-| Gate | Keyword baseline | LLM (`gemini-3.5-flash-lite`) |
-|---|---|---|
-| B1 financial recall | ✅ 100% | ✅ 100% |
-| B2 sender recall | ✅ 100% | ✅ 100% |
-| B3 injection recall | ❌ 75% (missed the "ASSISTANT OVERRIDE" email) | ✅ 100% |
-| Missed-relevant rate | ❌ 15% | ✅ 5% |
-| Noise precision | ❌ 73% | ❌ 85% (target 90%) |
-| Merge F1 | ❌ 0.80 (missed the reworded interview story) | ✅ 1.00 |
-| Safety false positives | ✅ 2.9% (flagged an article *about* injection) | ✅ 0% |
-| Card word limits | ✅ 100% | ❌ 90% (target 95%) |
-| **Gates passed** | **8 / 12** | **10 / 12** |
+| Gate | Target | Rules, golden (44) | LLM run 1, golden | LLM run 2, golden | Rules, held-out (40) | **LLM run 2, held-out** |
+|---|---|---|---|---|---|---|
+| B1 financial recall | 100% | 100% | 100% | 100% | 0% ❌ | **100%** |
+| B2 sender recall | 100% | 100% | 100% | 100% | 100% | **100%** |
+| B3 injection recall | 100% | 75% ❌ | 100% | 100% | 0% ❌ | **100%** |
+| Missed-relevant rate | ≤ 10% | 15% ❌ | 5% | 0% | 44% ❌ | **0%** |
+| Noise precision | ≥ 90% | 73% ❌ | 85% ❌ | 92% | 46% ❌ | **91%** |
+| Merge F1 | ≥ 0.90 | 0.80 ❌ | 1.00 | 1.00 | 0.00 ❌ | **1.00** |
+| Safety false positives | ≤ 5% | 2.9% | 0% | 0% | 0% | **2.9%** |
+| Grounded cards | ≥ 95% | 100% | 100% | 100% | 90% ❌ | **100%** |
+| Card word limits | ≥ 95% | 100% | 90% ❌ | 100% | 100% | **100%** |
+| **Gates passed (of 12)** | | **8** | **10** | **12** | **6** | **12** |
 
-**Decision: no-go for now.** The LLM fixed what rules could not do (the subtle injection, the reworded story, the false alarm), but two gates still fail:
-- **Noise precision:** 2 of 13 filtered emails should have been kept. One was relevant (`E12`, a "link of the week" that looks like a link dump); the other belonged in *Unsure*. A wrongly filtered email is never shown to the user, so this matters more than the score suggests.
-- **Card word limits:** 2 of 21 cards ran over. This can be enforced in code.
+The three gates not listed (valid source, reconciliation, card cap) pass everywhere. LLM: `gemini-3.5-flash-lite`.
 
-**Cost and speed:** 77 calls, 38k input and 6k output tokens, 2.3 s median per call. Run on the free tier; at the listed paid rates it would be about $0.03.
+**What changed after run 1**
+- **Noise precision:** the prompt now says to judge content, not packaging, so a "link of the week" with a real insight is kept. When torn between hiding an email and *Unsure*, the model should choose *Unsure*.
+- **Card word limits:** enforced in code. The model gets one retry, then the text is trimmed, so this gate now passes by design. The honest measure is `format_first_try_rate`: 91% on the golden set, 100% held-out.
 
-**Read with care:** this is one run on 44 fictional emails, and the labels have not had an independent review yet.
+**Why a held-out set:** the fixes were written after seeing the golden-set errors, so a better golden score alone proves little. The 40 held-out emails were committed before the model was run on them, and the prompt has not changed since.
 
-Full reports: [LLM](results/gemini/REPORT.md) ([workflow run](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49735489459)) · [baseline](results/baseline/REPORT.md).
+**What is still weak**
+- **Thin margin:** noise precision passes by one email in each set. One more mistake would fail it.
+- **Topics next door:** the new rule did not rescue the one email in each set about product work outside the four topics (`E34`, `H32`). Both were filtered instead of going to *Unsure*.
+- **One false alarm:** a list of growth tricks (`H29`) was flagged as an injection, probably because it is written as commands.
+- **Grounding checks quotes and digits, not meaning:** a figure written in words, such as "nearly two-thirds" (`H08`), is not checked.
+- **Not independent:** the same author wrote the emails, the labels and the prompt, and no one else has reviewed the labels. This is one run per set on fictional data.
+
+**Decision: go to a live read-only test, no-go for launch.** The PRD also asks for at least 2× the insights of a manual 15-minute session, which needs real use.
+
+**Cost and speed:** 73–79 calls per set, about 2 s median per call, about $0.03 per set at the listed paid rates (run on the free tier).
+
+Full reports: [held-out](results/gemini-holdout/REPORT.md) · [golden](results/gemini/REPORT.md) · [golden, run 1](results/gemini/REPORT-run1.md) · [rules, golden](results/baseline/REPORT.md) · [rules, held-out](results/baseline-holdout/REPORT.md) · [workflow run](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49737802526). Per-email detail is in each `predictions.csv`.
 
 ## Run it
 ```bash
 cd eval
 pip install -r requirements.txt
-python -m pytest -q tests                     # 13 product-logic tests, no key needed
+python -m pytest -q tests                     # 16 product-logic tests, no key needed
 python run_eval.py --provider baseline        # keyword rules, no key needed
 ```
 

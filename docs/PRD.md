@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Lakshmi Prasanna |
-| **Status** | Prototype complete (17/17 test cases pass) · first LLM pilot run 10/12 gates, no-go for now |
+| **Status** | Prototype complete (17/17 test cases pass) · LLM pilot passes 12/12 gates on fictional emails, live read-only test next |
 | **Version** | v1 (email-only) |
 | **Last updated** | Dec 2026 |
 
