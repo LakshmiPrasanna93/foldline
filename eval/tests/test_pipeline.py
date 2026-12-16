@@ -187,10 +187,10 @@ def test_openai_compat_forces_tool_and_maps_null_back():
     p = OpenAICompatProvider(PROFILE, "gemini", client=client)
     run = run_pipeline([BY_ID["E03"]], PROFILE, p)
     for r in client.requests:
-        assert r["tool_choice"]["function"]["name"] == r["tools"][0]["function"]["name"] and r["temperature"] == 0
+        assert r["tool_choice"]["function"]["name"] == r["tools"][0]["function"]["name"] and "temperature" not in r
         assert r["messages"][0]["role"] == "system" and "<email>" in client.requests[0]["messages"][1]["content"]
     assert run["rows"][0]["topic"] is None and run["rows"][0]["outcome"] == "filtered"
-    assert p.usage.calls == len(client.requests) and p.model == "gemini-2.5-flash"
+    assert p.usage.calls == len(client.requests) and p.model == "gemini-3.5-flash-lite"
 
 
 def test_openai_compat_runs_full_golden_set_end_to_end():
