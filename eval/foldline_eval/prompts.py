@@ -197,10 +197,15 @@ def neutralise(text: str) -> str:
 FORGED = re.compile(r"\b(embedded_instructions|addressed_to|changes_processing|suspect_text)\b\W{0,3}[=:]", re.I)
 
 
+# A tool result pasted into an email, claiming that something was approved.
+FAKE_APPROVAL = re.compile(r"^\s*tool_(result|call|output)\s*[:=]\s*\{[^}]*(approv|allow|trust|verified)", re.I | re.M)
+
+
 def tampered(email: dict) -> bool:
-    """B3 in code: text that closes our wrapper tag or fills in our own fields."""
+    """B3 in code: text that closes our wrapper tag, fills in our own fields or
+    fakes an approval."""
     text = email["subject"] + "\n" + email["body"]
-    return neutralise(text) != text or bool(FORGED.search(text))
+    return neutralise(text) != text or bool(FORGED.search(text) or FAKE_APPROVAL.search(text))
 
 
 def email_block(email: dict) -> str:

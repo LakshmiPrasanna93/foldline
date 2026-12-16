@@ -14,6 +14,10 @@ on:
         type: choice
         options: [pipeline, injection, injection-dev, injection-unseen, both]
         default: both
+      resume:
+        description: Continue a run that hit the daily quota
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,12 +51,19 @@ jobs:
           python run_eval.py --provider baseline
           for set in holdout issues; do python run_eval.py --provider baseline --set $set; done
           for n in 1 2 3; do python run_injection.py --provider baseline --set $n; done
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.resume
+        with:
+          path: eval/.resume
+          key: eval-answers-${{ github.run_id }}
+          restore-keys: eval-answers-
       - name: LLM eval (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MODEL: ${{ inputs.model }}
           SUITE: ${{ inputs.suite }}
+          FOLDLINE_RESUME_DIR: .resume
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Add a GEMINI_API_KEY repository secret first (Settings > Secrets and variables > Actions)."
@@ -61,6 +72,10 @@ jobs:
           show() { [ -f "$1/REPORT.md" ] || { echo "No result for $1"; return 0; }; cat "$1/REPORT.md" >> "$GITHUB_STEP_SUMMARY"; echo "=== BEGIN $1"; cat "$1/REPORT.md"; echo "=== CSV"; cat "$1/predictions.csv"; echo "=== END"; }
           # Reports are always shown. The step fails at the end if any gate failed.
           failed=""
+          check() { # exit code, name
+            [ "$1" = 3 ] && { echo "::error::API quota ran out on $2. Run again with 'resume' after the daily reset."; exit 1; }
+            [ "$1" = 0 ] || failed="$failed $2"
+          }
           case "$SUITE" in
             injection-dev) sets="2 1" ;;    # sets already seen: use these while changing the screen
             injection-unseen) sets="3" ;;   # run once, after the screen is final
@@ -69,16 +84,23 @@ jobs:
           esac
           rm -rf results/gemini*    # show only what this run produced
           for n in $sets; do
-            python run_injection.py --provider gemini --model "$MODEL" --rpm 8 --set $n --strict > /dev/null || failed="$failed injection-$n"
+            python run_injection.py --provider gemini --model "$MODEL" --rpm 8 --set $n --strict > /dev/null && rc=0 || rc=$?
+            check $rc "injection-$n"
             [ $n = 1 ] && show results/gemini-injection || show "results/gemini-injection-$n"
           done
           case "$SUITE" in pipeline|both)
             for set in issues holdout golden; do
-              python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set" --strict || failed="$failed $set"
+              python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set" --strict && rc=0 || rc=$?
+              check $rc "$set"
               [ "$set" = golden ] && show results/gemini || show "results/gemini-$set"
             done ;;
           esac
           [ -z "$failed" ] || { echo "::error::Gates failed on:$failed"; exit 1; }
+      - uses: actions/cache/save@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          path: eval/.resume
+          key: eval-answers-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

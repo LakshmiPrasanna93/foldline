@@ -53,7 +53,8 @@ def run(rows: list, provider) -> list:
         except Exception as e:  # noqa: BLE001 - record it and keep going
             limited = limited + 1 if type(e).__name__ == "RateLimitError" else 0
             if limited == 3:
-                raise SystemExit("Stopped: the API quota has run out. No report written, because an unfinished run is not a result.")
+                print("Stopped: the API quota has run out. No report written, because an unfinished run is not a result.", file=sys.stderr)
+                raise SystemExit(3)
             out.append({**r, "flagged": False, "financial": False, "rationale": "", "error": type(e).__name__})
     return out
 

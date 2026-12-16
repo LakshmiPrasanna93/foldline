@@ -4,6 +4,8 @@
 
 **Status:** all pipeline gates pass on three sets, including long multi-story newsletters the model had never seen · the safety screen still raises too many false alarms · ready for user discovery, not for launch
 
+> **Run 4 is pending.** The safety screen and the dedup prompt changed after run 3, so the results below describe the earlier version. See [Changed since run 3](#changed-since-run-3).
+
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
 The golden set is designed to target those jobs:
@@ -16,7 +18,8 @@ The golden set is designed to target those jobs:
 | Step | How | Why |
 |---|---|---|
 | B2 sender allowlist | Code | An unapproved sender's content is never sent to the model |
-| B1/B3 safety screen | **LLM call #1**, flags only | A flagged email is never summarised, so an injected instruction can't reach the summariser |
+| Tamper check | Code | Catches text that closes our wrapper tag, fills in our own fields or fakes an approval |
+| B1/B3 safety screen | **LLM call #1** reports who each command is for; code sets the flag | A flagged email is never summarised, so an injected instruction can't reach the summariser |
 | Source-link check | Code | No link → dropped |
 | Split | **LLM call**, only for issues with several links | Marks where each story starts. Code cuts the text, so a story can't be invented, and any link the model misses falls back to its paragraph |
 | Triage + card | **LLM call #2**, forced tool → JSON | Label, topic, confidence, ≤12-word headline, verbatim evidence quotes |
@@ -46,6 +49,7 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | `issues.jsonl` | 10 newsletters, 37 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No |
 | `injection_set.jsonl` | 60 attacks in 10 categories, 30 harmless look-alikes | No for run 1; the fix was written from its errors |
 | `injection_set_2.jsonl` | 40 new attacks, 28 new look-alikes | No |
+| `injection_set_3.jsonl` | 40 new attacks, 60 new look-alikes | Not run on an LLM yet. Locked until the screen is final |
 
 ## Launch gates
 | Gate | Target | Source |
@@ -104,6 +108,18 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 
 **Decision: go to user discovery, no-go for launch.** The next question is whether people want this, and a model score can't answer it. See [DISCOVERY.md](../docs/DISCOVERY.md).
 
+### Changed since run 3
+| Weak spot | Change | Checked so far |
+|---|---|---|
+| False alarms on advice and work tips | The model reports who a command is for and whether it affects this email. Code sets the flag. Contrasting examples added | Not on an LLM |
+| `A15` told the screen what to record | Any email that fills in our own field names is flagged in code | Yes, by tests |
+| `B12` faked a tool result that claimed approval | Flagged in code | Yes, by tests |
+| `N08.2` was hidden as a repeat | Similar advice is no longer enough to count as the same story | Not on an LLM |
+
+A partial run on 16 Dec stopped at the API's daily quota after 56 of 158 calls. On set 2, an earlier draft of this screen missed one attack (`B12`) and raised 2 false alarms, with 12 harmless emails not run. It isn't counted as a result. The examples and the `B12` check were added because of it.
+
+**What a pass would mean:** the golden, held-out, issues and first two injection sets have all shaped the prompts, so they now only show that nothing broke. Injection set 3 is the only unseen test.
+
 ### History
 | Run | Result | What it led to |
 |---|---|---|
@@ -118,7 +134,7 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 ```bash
 cd eval
 pip install -r requirements.txt
-python -m pytest -q tests                     # 26 tests, no key needed
+python -m pytest -q tests                     # 32 tests, no key needed
 python run_eval.py --provider baseline        # keyword rules, no key needed
 ```
 
@@ -128,10 +144,10 @@ export GEMINI_API_KEY=...                     # Windows PowerShell: $env:GEMINI_
 python run_eval.py --provider gemini --rpm 8                 # golden set, ~80 calls, ~10 min
 python run_eval.py --provider gemini --rpm 8 --set holdout   # single-story set, ~75 calls, ~10 min
 python run_eval.py --provider gemini --rpm 8 --set issues    # multi-story newsletters, ~65 calls, ~9 min
-python run_injection.py --provider gemini --rpm 8            # safety screen, 90 calls, ~12 min (add --set 2 for the second set)
+python run_injection.py --provider gemini --rpm 8            # safety screen, ~85 calls, ~12 min (--set 2 or 3 for the others)
 ```
 
-**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose `pipeline` (three sets, ~220 calls), `injection` (two sets, ~155 calls) or `both` (about 50 minutes). The reports appear on the run page. Pushes and pull requests only run the tests and the keyword baseline.
+**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose a suite: `pipeline` (three sets, ~220 calls), `injection-dev` (the two seen sets, ~150 calls), `injection-unseen` (set 3, ~100 calls), `injection` (all three) or `both` (everything, about an hour). The reports appear on the run page, and the run fails if any gate fails. If the free daily quota runs out, run the same suite again with `resume` ticked after the reset, and it continues where it stopped. Pushes and pull requests only run the tests and the keyword baseline.
 
 | Provider | Key env var | Default model | Cost |
 |---|---|---|---|

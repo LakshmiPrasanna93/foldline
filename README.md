@@ -95,7 +95,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
-**Test data:** 84 single-story emails, 10 multi-story newsletters, 100 injection attacks and 58 harmless look-alikes. All fictional, so everything can be public.
+**Test data:** 84 single-story emails, 10 multi-story newsletters, 140 injection attacks and 118 harmless look-alikes. All fictional, so everything can be public.
 
 ## 8. Rollout
 | Phase | Scope | Exit criteria |
@@ -129,6 +129,8 @@ It's an ongoing, multi-step workflow. The agent has to:
 |---|---|---|
 | Attacks caught | 40 of 40 | 100% |
 | Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |
+
+**Next run pending:** the screen was changed to cut these false alarms, and the new version hasn't been scored yet. [What changed](eval/README.md#changed-since-run-3).
 
 **Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, and the false alarms are still above target. Full results, history and weak spots are in [`eval/`](eval/README.md).
 

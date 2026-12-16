@@ -148,4 +148,10 @@ def render_report(res: dict) -> str:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as e:  # noqa: BLE001
+        if type(e).__name__ != "RateLimitError":
+            raise
+        print("Stopped: the API quota has run out. No report written, because an unfinished run is not a result.", file=sys.stderr)
+        raise SystemExit(3)

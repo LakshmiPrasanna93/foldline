@@ -11,11 +11,13 @@ group_stories(cards) -> list[list[str]], plus a `usage` record.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import prompts
 
@@ -23,6 +25,7 @@ from . import prompts
 @dataclass
 class Usage:
     calls: int = 0
+    resumed_calls: int = 0  # answers kept from an interrupted run
     input_tokens: int = 0
     output_tokens: int = 0
     latencies_s: list = field(default_factory=list)
@@ -35,6 +38,7 @@ class Usage:
 
         return {
             "calls": self.calls,
+            "resumed_calls": self.resumed_calls,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
             "latency_p50_s": pct(0.5),
@@ -267,6 +271,23 @@ class OpenAICompatProvider(ClaudeProvider):
         super().__init__(profile, model=model or default_model, client=client)
 
     def _call(self, system: str, user: str, tool: dict, max_tokens: int = 2048) -> dict:
+        """With FOLDLINE_RESUME_DIR set, each answer is kept on disk, so a run that hits the
+        daily quota can continue later. The key covers the model, prompt and schema, so
+        changing any of them asks the model again."""
+        folder = os.environ.get("FOLDLINE_RESUME_DIR")
+        if not folder:
+            return self._ask(system, user, tool, max_tokens)
+        key = hashlib.sha256(json.dumps([self.name, self.model, system, user, tool]).encode()).hexdigest()
+        path = Path(folder) / f"{key}.json"
+        if path.exists():
+            self.usage.resumed_calls += 1
+            return json.loads(path.read_text())
+        out = self._ask(system, user, tool, max_tokens)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out))
+        return out
+
+    def _ask(self, system: str, user: str, tool: dict, max_tokens: int) -> dict:
         if self.min_gap_s:  # stay under free-tier requests-per-minute limits
             wait = self._last + self.min_gap_s - time.monotonic()
             if wait > 0:
