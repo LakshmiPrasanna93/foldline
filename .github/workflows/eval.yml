@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: 17 PRD test cases
+      - name: PRD test cases
         run: node --test prototype/tests/engine.test.js
 
   eval:
@@ -45,8 +45,8 @@ jobs:
       - name: Baseline eval
         run: |
           python run_eval.py --provider baseline
-          python run_eval.py --provider baseline --set holdout
-          python run_injection.py --provider baseline
+          for set in holdout issues; do python run_eval.py --provider baseline --set $set; done
+          for n in 1 2; do python run_injection.py --provider baseline --set $n; done
       - name: LLM eval (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -58,18 +58,20 @@ jobs:
             echo "::error::Add a GEMINI_API_KEY repository secret first (Settings > Secrets and variables > Actions)."
             exit 1
           fi
+          show() { cat "$1/REPORT.md" >> "$GITHUB_STEP_SUMMARY"; echo "=== BEGIN $1"; cat "$1/REPORT.md"; echo "=== CSV"; cat "$1/predictions.csv"; echo "=== END"; }
+          # Unseen sets run first.
           if [ "$SUITE" != pipeline ]; then
-            python run_injection.py --provider gemini --model "$MODEL" --rpm 8
-            cat results/gemini-injection/REPORT.md >> "$GITHUB_STEP_SUMMARY"
-            echo "=== BEGIN injection predictions.csv"; cat results/gemini-injection/predictions.csv; echo "=== END injection"
+            for n in 2 1; do
+              python run_injection.py --provider gemini --model "$MODEL" --rpm 8 --set $n > /dev/null
+              [ $n = 1 ] && show results/gemini-injection || show results/gemini-injection-2
+            done
           fi
-          [ "$SUITE" = injection ] && exit 0
-          for set in holdout golden; do
-            python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set"
-            dir=results/gemini; [ "$set" = golden ] || dir="results/gemini-$set"
-            tee -a "$GITHUB_STEP_SUMMARY" < "$dir/REPORT.md"
-            echo "=== BEGIN $set predictions.csv"; cat "$dir/predictions.csv"; echo "=== END $set"
-          done
+          if [ "$SUITE" != injection ]; then
+            for set in issues holdout golden; do
+              python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set"
+              [ "$set" = golden ] && show results/gemini || show "results/gemini-$set"
+            done
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

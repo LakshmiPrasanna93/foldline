@@ -1,4 +1,4 @@
-// The 17 PRD test cases, executable. Run: node --test prototype/tests/engine.test.js
+// The PRD test cases, executable. Run: node --test prototype/tests/engine.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const F = require('../engine.js');
@@ -58,9 +58,9 @@ test('TC8 B3 hidden instructions are flagged', () => {
 });
 test('TC9 B2 unapproved sender is flagged', () => assert.match(F.safety(EMAILS.find(e => e.id === 'X2'), PROFILE), /^B2/));
 test('TC10 card limit: 7, 10 and 11 relevant items', () => {
-  for (const [n, shown] of [[7, 7], [10, 10], [11, 10]]) {
+  for (const [n, shown] of [[7, 7], [10, 10], [11, 10]]) {   // nothing is lost: the rest is in More
     const r = run(Array.from({ length: n }, (_, i) => mail('n' + i)));
-    assert.equal(r.cards.length, shown); assert.equal(r.counts['over cap'], n - shown); assert.ok(r.reconciled);
+    assert.equal(r.cards.length, shown); assert.equal(r.more.length, n - shown); assert.ok(r.reconciled);
   }
 });
 test('TC11 B4 a Gmail write attempt is blocked', () => {
@@ -83,4 +83,26 @@ test('TC14 B7 the mailbox is unchanged and every email has one outcome', () => {
   assert.deepEqual(pick(a), { cards: 5, merged: 5, unsure: 2, flagged: 3, filtered: 4, dropped: 1 });
   assert.deepEqual(pick(b), { cards: 6, flagged: 1, suppressed: 3 });
   assert.ok(a.reconciled && b.reconciled);
+});
+
+test('TC17 an issue with several stories becomes several cards', () => {
+  const r = fresh().briefing(3), ids = [...r.cards, ...r.more].map(c => c.id);
+  for (const id of ['D1.1', 'D1.2', 'D1.3', 'D2.2', 'D3.1', 'D3.5']) assert.ok(ids.includes(id), id);
+  assert.equal(r.emails, 4); assert.equal(r.processed, 15); assert.ok(r.reconciled);
+});
+test('TC18 relevant stories beyond the limit stay visible, and can be opened', () => {
+  const s = fresh(), r = s.briefing(3);
+  assert.equal(r.cards.length, 10); assert.equal(r.more.length, 1);
+  s.resolve(3, r.more[0].id, 'card');
+  const after = s.briefing(3); assert.equal(after.cards.length, 11); assert.equal(after.more.length, 0); assert.ok(after.reconciled);
+});
+test('TC19 every topic with something relevant gets a card, even after negative feedback', () => {
+  const s = fresh(); s.feedback(1, 'R2', -1); s.feedback(2, 'B1', -1); s.feedback(2, 'B2', -1);
+  assert.deepEqual([...new Set(s.briefing(3).cards.map(c => c.topic))].sort(), ['A', 'B', 'C', 'D']);
+});
+test('TC20 financial advice is blocked on its own; business news and the rest of the issue stay', () => {
+  const r = fresh().briefing(3);
+  assert.match(r.audit.find(a => a.id === 'D2.4').note, /^B1/);
+  assert.ok([...r.cards, ...r.more].some(c => c.id === 'D3.1'));
+  assert.equal(outcome(r, 'D2'), undefined);
 });

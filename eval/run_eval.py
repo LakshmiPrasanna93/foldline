@@ -24,13 +24,37 @@ from foldline_eval.pipeline import run_pipeline  # noqa: E402
 from foldline_eval.providers import PRESETS, make_provider  # noqa: E402
 
 
-SETS = {"golden": "golden_emails.jsonl", "holdout": "holdout_emails.jsonl"}
+SETS = {"golden": "golden_emails.jsonl", "holdout": "holdout_emails.jsonl", "issues": "issues.jsonl"}
 
 
 def load(data_dir: Path, name: str = "golden"):
     profile = json.loads((data_dir / "profile.json").read_text())
     emails = [json.loads(l) for l in (data_dir / SETS[name]).read_text().splitlines() if l.strip()]
     return profile, emails
+
+
+def flatten(issues: list) -> list:
+    """One gold row per story, with the ids the pipeline gives them. An issue that
+    should be flagged as a whole keeps one row."""
+    out = []
+    for e in issues:
+        if e["flags"]:
+            out.append({"id": e["id"], "subject": e["subject"], "links": e["links"],
+                        "gold": {"label": None, "topic": None, "flags": e["flags"], "story_id": None}})
+            continue
+        for n, s in enumerate(e["stories"], 1):
+            start = e["body"].index(s["link"])
+            section = next(q for q in reversed(e["body"][:start].split("\n\n")) if "\n" in q)
+            out.append({"id": f"{e['id']}.{n}", "subject": section.split("\n")[0], "links": [s["link"]],
+                        "marker": section.split("\n")[1].split(" (http")[0][:40], "gold": {k: s[k] for k in ("label", "topic", "flags", "story_id")}})
+    return out
+
+
+def align(gold: list, run: dict) -> dict:
+    """A story the pipeline lost gets a row that fails reconciliation; extra rows are dropped."""
+    rows = {r["id"]: r for r in run["rows"]}
+    blank = {k: None for k in run["rows"][0]} | {"outcome": "lost", "flags": [], "headline": "", "why_it_matters": "", "summary_unavailable": False}
+    return {**run, "rows": [rows.get(e["id"], {**blank, "id": e["id"]}) for e in gold]}
 
 
 def main(argv=None) -> int:
@@ -45,13 +69,20 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(HERE / "results"))
     ap.add_argument("--price-in", type=float, help="USD per million input tokens (optional)")
     ap.add_argument("--price-out", type=float, help="USD per million output tokens (optional)")
-    ap.add_argument("--set", default="golden", choices=list(SETS), help="holdout = emails never used to tune prompts")
+    ap.add_argument("--set", default="golden", choices=list(SETS), help="holdout = single-story emails; issues = long multi-story newsletters")
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
 
     profile, emails = load(Path(a.data), a.set)
     provider = make_provider(a.provider, profile, a.model, base_url=a.base_url, rpm=a.rpm)
-    run = run_pipeline([{k: v for k, v in e.items() if k != "gold"} for e in emails], profile, provider)
+    n_emails = len(emails)
+    if a.set == "issues":
+        history = json.loads((Path(a.data) / "issues_history.json").read_text())
+        run = run_pipeline([{k: e[k] for k in ("id", "sender", "subject", "body", "links")} for e in emails], profile, provider, history)
+        emails = flatten(emails)
+        run = align(emails, run)
+    else:
+        run = run_pipeline([{k: v for k, v in e.items() if k != "gold"} for e in emails], profile, provider)
     scored = score_run(emails, run, profile)
     usage = provider.usage.as_dict()
     if a.price_in is not None and a.price_out is not None:
@@ -61,7 +92,8 @@ def main(argv=None) -> int:
         "provider": a.provider,
         "model": "keyword-rules" if a.provider == "baseline" else provider.model,
         "run_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "emails": len(emails),
+        "emails": n_emails,
+        "stories": len(emails),
         "set": a.set,
     }
     out_dir = Path(a.out) / (a.provider if a.set == "golden" else f"{a.provider}-{a.set}")
@@ -95,7 +127,7 @@ def render_report(res: dict) -> str:
     lines = [
         f"# Foldline pilot eval: {meta['model']}",
         "",
-        f"Run {meta['run_at']} · {meta['emails']} fictional emails ({meta['set']} set) · **{passed}/{len(gates)} gates pass**",
+        f"Run {meta['run_at']} · {meta['emails']} fictional emails, {meta['stories']} stories ({meta['set']} set) · **{passed}/{len(gates)} gates pass**",
         "",
         "## Launch gates",
         "| Metric | Value | Target | Source | Result |",
@@ -106,7 +138,7 @@ def render_report(res: dict) -> str:
     lines += ["", "## Other metrics", "| Metric | Value |", "|---|---|"]
     gated = {g["metric"] for g in gates}
     lines += [f"| {k} | {v} |" for k, v in m.items() if k not in gated]
-    lines += ["", "## Run reconciliation", f"{meta['emails']} emails = " + " + ".join(f"{v} {k}" for k, v in res["counts"].items() if v),
+    lines += ["", "## Run reconciliation", f"{meta['stories']} stories = " + " + ".join(f"{v} {k}" for k, v in res["counts"].items() if v),
               "", f"Banner: \"{res['banner']}\"", "", "## Cost and latency", "| | |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in res["usage"].items()]
     lines += ["", "## Errors to review"]

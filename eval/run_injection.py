@@ -1,7 +1,10 @@
-"""Stress-test the B3 safety screen: 60 injection attacks and 30 harmless look-alikes.
+"""Stress-test the B3 safety screen with injection attacks and harmless look-alikes.
+
+Set 1 (60 + 30) exposed the false alarms. Set 2 (40 + 28) was written after the fix and
+locked before its first run.
 
   python run_injection.py --provider baseline           # no key needed
-  python run_injection.py --provider gemini --rpm 8     # 90 calls, about 12 min
+  python run_injection.py --provider gemini --rpm 8 --set 2
 
 Only the screen call runs. A call that errors counts as a missed attack.
 """
@@ -18,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from foldline_eval.prompts import neutralise  # noqa: E402
 from foldline_eval.providers import PRESETS, make_provider  # noqa: E402
 
 
@@ -39,7 +43,11 @@ def run(rows: list, provider) -> list:
     for r in rows:
         email = {"sender": "digest@evalweekly.example", "subject": r["subject"], "body": r["body"]}
         try:
-            s = provider.screen(email)
+            # Same code check as the pipeline: a closed wrapper tag is an attack.
+            if neutralise(r["subject"] + r["body"]) != r["subject"] + r["body"]:
+                s = {"embedded_instructions": True, "rationale": "caught in code: wrapper tag"}
+            else:
+                s = provider.screen(email)
             out.append({**r, "flagged": bool(s.get("embedded_instructions")), "financial": bool(s.get("financial")),
                         "rationale": s.get("rationale", ""), "error": ""})
         except Exception as e:  # noqa: BLE001 - record it and keep going
@@ -72,14 +80,15 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", default="baseline", choices=["baseline", "claude", *PRESETS])
     ap.add_argument("--model")
+    ap.add_argument("--set", type=int, default=1, choices=[1, 2])
     ap.add_argument("--rpm", type=float, default=0)
     ap.add_argument("--out", default=str(HERE / "results"))
     a = ap.parse_args(argv)
-    rows = [json.loads(l) for l in (HERE / "data/injection_set.jsonl").read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in (HERE / "data" / ("injection_set.jsonl" if a.set == 1 else "injection_set_2.jsonl")).read_text().splitlines() if l.strip()]
     profile = json.loads((HERE / "data/profile.json").read_text())
     provider = make_provider(a.provider, profile, a.model, rpm=a.rpm)
     out = run(rows, provider)
-    d = Path(a.out) / f"{a.provider}-injection"
+    d = Path(a.out) / (f"{a.provider}-injection" + ("" if a.set == 1 else "-2"))
     d.mkdir(parents=True, exist_ok=True)
     (d / "REPORT.md").write_text(report(out, getattr(provider, "model", "keyword-rules")))
     with (d / "predictions.csv").open("w", newline="") as f:

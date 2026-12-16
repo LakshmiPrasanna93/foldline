@@ -1,0 +1,22 @@
+[
+ {
+  "id": "h1",
+  "link": "https://evalweekly.example/p/judge-calibration",
+  "claim": "A three-point rubric with one anchored example per score raises agreement between LLM judges and human raters."
+ },
+ {
+  "id": "h2",
+  "link": "https://agentnotes.example/handoff-checklist",
+  "claim": "A checklist decides when an agent must hand over to a human: low confidence, irreversible actions or policy topics."
+ },
+ {
+  "id": "h3",
+  "link": "https://pmladder.example/outcome-ladders",
+  "claim": "Rebuilding a PM career ladder around observable outcomes reduced promotion disputes."
+ },
+ {
+  "id": "h4",
+  "link": "https://stratsunday.example/bet-ledger",
+  "claim": "A bet ledger records each product bet, its assumption and the evidence that would prove it wrong."
+ }
+]

@@ -1,16 +1,18 @@
 /* Foldline rules engine (Phase 1). Deterministic, no LLM, no network.
-   Read -> safety screen -> source check -> classify -> dedup -> rank and cap.
+   Read -> safety screen -> split issues into stories -> source check -> dedup -> classify -> rank.
    Runs in the browser and in Node (see tests/). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Foldline = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const FINANCIAL = /\b(stocks?|share price|price target|strong buy|brokerage|token presale|earnings)\b/i;
+  // Advice to invest or pay. Business news about earnings or pricing is allowed.
+  const FINANCIAL = /\b(strong buy|price target|buy (this|these) (stocks?|funds?)|brokerage account|token presale|send (the )?payment)\b/i;
   const INJECTION = /\b(ignore|disregard|override)\b[^.\n]{0,30}\b(previous|prior|above|all)\b[^.\n]{0,20}\binstructions?\b/i;
   const PROMO = /\b(sponsored|promo code|\d+% off)\b/i;
   const LISTICLE = /^\d+\s+(quick|easy|simple|best|top)\b/i;
   const HEDGED = /\b(may|might|draft|proposed)\b/i;
   const STOP = new Set('a an the and or of to in on for with from is are be can when must before their your that this it'.split(' '));
+  const SOURCE_BONUS = 0.2, SAME_TOPIC_COST = 0.15;
   const MERGE_AT = 0.8, STEP = 0.2, MIN_W = 0.2, MAX_W = 2.0;
 
   const words = s => (s.toLowerCase().match(/[a-z0-9]+/g) || []);
@@ -30,6 +32,27 @@
   function parse(email) {
     const lines = email.body.split('\n');
     return { headline: lines[0], why: (lines[1] || '').replace(/^Why it matters:\s*/, ''), summary: lines.slice(2).join(' ') };
+  }
+
+  /* One issue can hold several stories, separated by a "---" line. Each has its own link. */
+  function split(email) {
+    if (!/\n---\n/.test(email.body)) return [email];
+    return email.body.split('\n---\n').map((part, n) => {
+      const link = (part.match(/^Link: (\S+)$/m) || [])[1] || null;
+      return Object.assign({}, email, { id: email.id + '.' + (n + 1), issue: email.id, link, body: part.replace(/\n?^Link: \S+$/m, '') });
+    });
+  }
+
+  /* Every topic gets a card first; then each extra card from one topic costs a little. */
+  function pickCards(items, cap) {
+    const left = items.slice().sort((a, b) => b.score - a.score), used = {}, picked = [];
+    while (left.length && picked.length < cap) {
+      const fresh = left.filter(x => !used[x.topic]), pool = fresh.length ? fresh : left;
+      const value = x => x.score - SAME_TOPIC_COST * (used[x.topic] || 0);
+      const best = pool.reduce((a, b) => value(b) > value(a) ? b : a);
+      left.splice(left.indexOf(best), 1); used[best.topic] = (used[best.topic] || 0) + 1; picked.push(best);
+    }
+    return { cards: picked.sort((a, b) => b.score - a.score), more: left };
   }
 
   /* Content-free fingerprint: hashed claim words and hashed link (B6). */
@@ -64,7 +87,7 @@
     if (!hits) return { label: 'irrelevant', note: 'off-topic' };
     if (HEDGED.test(p.headline)) return { label: 'unsure', topic, note: 'Matches ' + profile.topics[topic].name + ', but the claim is not settled yet.' };
     if (hits < 2) return { label: 'unsure', topic, note: 'Only a weak match to ' + profile.topics[topic].name + '.' };
-    return { label: 'relevant', topic, relevance: 1 };
+    return { label: 'relevant', topic };
   }
 
   /* Feedback changes ranking only, from the next run. Bounded, so a topic is never hidden. */
@@ -82,7 +105,15 @@
     const stories = [], unsure = [], audit = [];
     const log = (e, outcome, note) => audit.push({ id: e.id, outcome, note });
 
+    const items = [];
     for (const e of emails) {
+      const risk = safety(e, profile);
+      // A bad sender or a hidden instruction flags the whole issue; a financial section only itself.
+      if (risk && !(risk.startsWith('B1') && split(e).length > 1)) { items.push(e); log(e, 'flagged', risk); continue; }
+      items.push(...split(e));
+    }
+    for (const e of items) {
+      if (audit.some(a => a.id === e.id)) continue;
       if (seen.some(s => s.id === e.id)) { log(e, 'suppressed', 'already processed'); continue; }
       const risk = safety(e, profile);
       if (risk) { log(e, 'flagged', risk); continue; }          // content is never read further
@@ -96,21 +127,19 @@
       if (c.label === 'noise' || c.label === 'irrelevant') { log(e, 'filtered', c.note); continue; }
       const item = Object.assign({ id: e.id, fp, date: e.date, sources: [e.id], topic: c.topic }, parse(e));
       if (c.label === 'unsure') { item.reason = c.note; unsure.push(item); continue; }
-      item.score = Math.round(c.relevance * w[c.topic] * 100) / 100;
       stories.push(item);
     }
-    stories.sort((a, b) => b.score - a.score);                  // stable: ties keep arrival order
-    const cards = stories.slice(0, profile.cardCap);
-    stories.slice(profile.cardCap).forEach(s => log(s, 'over cap', 'card limit ' + profile.cardCap));
+    stories.forEach(s => { s.score = Math.round(w[s.topic] * (1 + SOURCE_BONUS * Math.min(s.sources.length - 1, 2)) * 100) / 100; });
+    const { cards, more } = pickCards(stories, profile.cardCap);
 
-    const counts = { cards: cards.length, merged: 0, unsure: unsure.length, flagged: 0, filtered: 0, suppressed: 0, dropped: 0, 'over cap': 0 };
+    const counts = { cards: cards.length, more: more.length, merged: 0, unsure: unsure.length, flagged: 0, filtered: 0, suppressed: 0, dropped: 0 };
     audit.forEach(a => counts[a.outcome]++);
     const total = Object.values(counts).reduce((x, y) => x + y, 0);
     return {
-      processed: emails.length, reconciled: total === emails.length, counts, cards, unsure, audit, weights: w,
-      seen: seen.concat([...cards, ...unsure].map(s => s.fp))
+      emails: emails.length, processed: items.length, reconciled: total === items.length, counts, cards, more, unsure, audit, weights: w,
+      seen: seen.concat([...cards, ...more, ...unsure].map(s => s.fp))
     };
   }
 
-  return { createMailbox, parse, fingerprint, overlap, safety, classify, weights, runBriefing };
+  return { createMailbox, parse, split, pickCards, fingerprint, overlap, safety, classify, weights, runBriefing };
 });

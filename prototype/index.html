@@ -153,6 +153,7 @@ select.topic-pill{border:0;font-family:inherit;cursor:pointer;max-width:100%}
   <div class="runtoggle" role="group" aria-label="Choose run">
     <button id="tab-run1" aria-pressed="true" onclick="setRun(1)">Run 1</button>
     <button id="tab-run2" aria-pressed="false" onclick="setRun(2)">Run 2</button>
+    <button id="tab-run3" aria-pressed="false" onclick="setRun(3)">Run 3 · after a week off</button>
   </div>
   <div class="samplepill"><span class="dot"></span>Sample data &middot; Gmail not connected</div>
 </div>
@@ -170,6 +171,11 @@ select.topic-pill{border:0;font-family:inherit;cursor:pointer;max-width:100%}
   </div>
 
   <div class="feed" id="feed"></div>
+
+  <details class="unsure" id="moreWrap">
+    <summary><span id="moreTitle"></span><span class="tag">Didn't fit in 15 minutes &mdash; nothing is hidden</span></summary>
+    <div class="unsure-body" id="moreBody"></div>
+  </details>
 
   <details class="unsure" id="unsureWrap">
     <summary><span id="unsureTitle">Unsure (2)</span><span class="tag">Safe items, relevance unclear &mdash; you decide</span></summary>
@@ -243,22 +249,26 @@ function render(){
   const r = store.briefing(run), topics = PROFILE.topics;
   const chips = Object.entries(r.counts).filter(([, n]) => n);
   $('feed').innerHTML = r.cards.map(cardHTML).join('');
-  $('headline').textContent = r.cards.length < 8 ? `Only ${r.cards.length} relevant items this run` : `Showing top ${r.cards.length}`;
-  $('recon').innerHTML = `<b>${r.processed} processed</b> &nbsp;=&nbsp; ` + chips.map(([k, n]) => `${n} ${k}`).join(' + ');
+  $('headline').textContent = r.cards.length < 8 ? `Only ${r.cards.length} relevant items this run` : `Showing top ${r.cards.length}` + (r.more.length ? ` · ${r.more.length} more relevant` : '');
+  $('recon').innerHTML = `<b>${r.processed} ${r.processed > r.emails ? 'stories from ' + r.emails + ' emails' : 'processed'}</b> &nbsp;=&nbsp; ` + chips.map(([k, n]) => `${n} ${k}`).join(' + ');
   $('counts').innerHTML = chips.map(([k, n]) => `<span class="chip"><b>${n}</b>${k}</span>`).join('');
+  $('moreWrap').style.display = r.more.length ? '' : 'none';
+  $('moreTitle').textContent = `More relevant (${r.more.length})`;
+  $('moreBody').innerHTML = r.more.map(c => `<div class="unsure-item"><div class="txt"><div class="h">${esc(c.headline)}</div><div class="r">${esc(topics[c.topic].name)}</div></div>
+    <div class="actions"><button class="actbtn" data-act="source" data-id="${c.id}">Read source</button><button class="actbtn" data-act="card" data-id="${c.id}">Show as card</button></div></div>`).join('');
   $('unsureWrap').style.display = r.unsure.length ? '' : 'none';
   $('unsureTitle').textContent = `Unsure (${r.unsure.length})`;
   $('unsureBody').innerHTML = r.unsure.map(u => `<div class="unsure-item"><div class="txt"><div class="h">${esc(u.headline)}</div><div class="r">${esc(u.reason)}</div></div>
     <div class="actions"><button class="actbtn" data-act="card" data-id="${u.id}">Show as card</button><button class="actbtn" data-act="reject" data-id="${u.id}">Not relevant</button></div></div>`).join('');
   $('auditTable').innerHTML = r.audit.map(a => `<div class="auditrow"><span class="id">${a.id}</span><span class="rule ${a.outcome === 'flagged' ? 'flag' : 'filter'}">${a.outcome}</span><span class="note">${esc(a.note)}</span></div>`).join('');
   $('footstate').textContent = 'ranking weights this run · ' + Object.keys(topics).map(t => `${topics[t].name} ${r.weights[t].toFixed(1)}`).join(' · ');
-  for (const n of [1, 2]) $('tab-run' + n).setAttribute('aria-pressed', run === n);
+  for (const n of [1, 2, 3]) $('tab-run' + n).setAttribute('aria-pressed', run === n);
 }
 
 function setRun(n){ run = n; render(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const id = b.dataset.id, next = run === 1 ? ' Open Run 2 to see it.' : ' Applies from the next run.';
+  const id = b.dataset.id, next = run < 3 ? ` Open Run ${run + 1} to see it.` : ' Applies from the next run.';
   switch (b.dataset.act) {
     case 'summary': open[id] = !open[id]; return render();
     case 'source': {

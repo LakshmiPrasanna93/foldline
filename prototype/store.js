@@ -14,6 +14,8 @@
     }
     function briefing(run) {
       const r = raw(run);
+      const opened = r.more.filter(m => state.resolved[m.id] === 'card');
+      r.more = r.more.filter(m => state.resolved[m.id] !== 'card'); r.cards = r.cards.concat(opened); r.counts.more = r.more.length;
       const promoted = r.unsure.filter(u => state.resolved[u.id] === 'card');
       const rejected = r.unsure.filter(u => state.resolved[u.id] === 'rejected');
       r.unsure = r.unsure.filter(u => !state.resolved[u.id]);
@@ -29,7 +31,10 @@
 
     return {
       state, briefing,
-      source: id => mailbox.get(id),
+      source(id) {
+        const mail = mailbox.get(id.split('.')[0]);
+        return mail && (F.split(mail).find(s => s.id === id) || mail);
+      },
       done: (run, id) => toggle(state.done, id, true),
       save(run, id) { const c = card(run, id); return toggle(state.saved, id, { topic: c.topic, headline: c.headline, why: c.why }); },
       changeTopic(id, topic) { state.topics[id] = topic; if (state.feedback[id]) state.feedback[id].topic = topic; if (state.saved[id]) state.saved[id].topic = topic; },

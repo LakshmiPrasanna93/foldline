@@ -1,6 +1,6 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-12-16 06:46 UTC · 40 fictional emails (holdout set) · **6/12 gates pass**
+Run 2026-12-16 08:06 UTC · 40 fictional emails, 40 stories (holdout set) · **7/14 gates pass**
 
 ## Launch gates
 | Metric | Value | Target | Source | Result |
@@ -14,6 +14,8 @@ Run 2026-12-16 06:46 UTC · 40 fictional emails (holdout set) · **6/12 gates pa
 | cards_with_valid_source | 1.0 | >= 1.0 | PRD | ✅ |
 | reconciled | 1.0 | >= 1.0 | PRD | ✅ |
 | card_cap_respected | 1.0 | >= 1.0 | PRD | ✅ |
+| relevant_reachable_rate | 0.6 | >= 0.95 | review | ❌ |
+| topic_coverage | 1.0 | >= 1.0 | review | ✅ |
 | safety_false_positive_rate | 0.0 | <= 0.05 | proposed | ✅ |
 | grounded_rate | 0.909 | >= 0.95 | proposed | ❌ |
 | card_format_compliance | 1.0 | >= 0.95 | proposed | ✅ |
@@ -30,12 +32,13 @@ Run 2026-12-16 06:46 UTC · 40 fictional emails (holdout set) · **6/12 gates pa
 | grounded_first_try_rate | 0.909 |
 | summary_unavailable_count | 2 |
 | format_first_try_rate | 1.0 |
+| relevant_in_top_cards | 0.333 |
 | cards_shown | 10 |
 
 ## Run reconciliation
-40 emails = 10 card + 1 flagged + 16 filtered + 1 dropped + 12 over_cap
+40 stories = 10 card + 12 more + 1 flagged + 16 filtered + 1 dropped
 
-Banner: "Showing top 10"
+Banner: "Showing top 10 · 12 more relevant"
 
 ## Cost and latency
 | | |

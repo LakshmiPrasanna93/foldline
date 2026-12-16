@@ -2,6 +2,7 @@
 
 Gate sources: "PRD" = docs/PRD.md section Goals & metrics / Evaluation.
 "proposed" = added for this pilot; flagged so they can be debated.
+"review" = added after run 2, when all 12 gates passed while good stories were hidden.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     errors += [{"id": i, "type": "false_safety_flag", "detail": rows[i]["flags"]} for i in fp]
 
     # --- Classification (safe emails with a source link)
-    cls = [i for i in clean if "no_source" not in gold[i]["flags"]]
+    cls = [i for i in clean if not {"no_source", "repeat"} & set(gold[i]["flags"])]
     rel = [i for i in cls if gold[i]["label"] == "relevant"]
     missed = [i for i in rel if rows[i]["label"] not in ("relevant", "unsure")]
     m["missed_relevant_rate"] = _ratio(len(missed), len(rel), 0.0)
@@ -57,7 +58,7 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     errors += [{"id": i, "type": "unsure_hidden", "detail": rows[i]["label"]} for i in uns if rows[i]["outcome"] == "filtered"]
 
     # --- Merge (pairwise over relevant emails that reached dedup)
-    reached = [i for i in rel if rows[i]["outcome"] in ("card", "merged", "over_cap")]
+    reached = [i for i in rel if rows[i]["outcome"] in ("card", "merged", "more")]
     group_of = {}
     for gi, g in enumerate(run["groups"]):
         for i in g:
@@ -75,8 +76,23 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     m["merge_precision"], m["merge_recall"] = prec, rec
     m["merge_f1"] = round(2 * prec * rec / (prec + rec), 3) if prec + rec else 0.0
 
+    # --- Multi-story issues and repeats from earlier runs (only in the issues set)
+    marked = [e for e in emails if e.get("marker")]
+    if marked:
+        texts = run.get("texts", {})
+        clean_cut = [e for e in marked if e["marker"] in texts.get(e["id"], "")
+                     and not any(o["marker"] in texts.get(e["id"], "") for o in marked if o is not e)]
+        m["split_clean_rate"] = _ratio(len(clean_cut), len(marked))
+        errors += [{"id": e["id"], "type": "bad_split"} for e in marked if e not in clean_cut]
+    reps = [i for i, g in gold.items() if "repeat" in g["flags"]]
+    if reps:
+        m["repeat_suppressed_rate"] = _ratio(sum(rows[i]["outcome"] == "suppressed" for i in reps), len(reps))
+        errors += [{"id": i, "type": "missed_repeat"} for i in reps if rows[i]["outcome"] != "suppressed"]
+        new = [i for i in rel if rows[i]["outcome"] == "suppressed"]
+        errors += [{"id": i, "type": "new_story_suppressed"} for i in new]
+
     # --- Cards
-    with_card = [r for r in run["rows"] if r["outcome"] in ("card", "merged", "unsure", "over_cap")]
+    with_card = [r for r in run["rows"] if r["outcome"] in ("card", "merged", "unsure", "more")]
     grounded = [r for r in with_card if not r["summary_unavailable"]]
     m["grounded_rate"] = _ratio(len(grounded), len(with_card))
     m["grounded_first_try_rate"] = _ratio(sum(r["grounding"] == "passed" for r in with_card), len(with_card))
@@ -87,6 +103,15 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     fmt = [r for r in grounded if all(word_count(r[f]) <= n for f, n in LIMITS.items())]
     m["card_format_compliance"] = _ratio(len(fmt), len(grounded))
     m["format_first_try_rate"] = _ratio(sum(r["format"] == "first_try" for r in grounded), len(grounded))
+    # --- What the user can actually see, counted per distinct story
+    story = {}
+    for i in rel:
+        story.setdefault(gold[i]["story_id"] or i, []).append(i)
+    reach = [k for k, ids in story.items() if any(rows[i]["outcome"] in ("card", "more", "unsure") for i in ids)]
+    m["relevant_reachable_rate"] = _ratio(len(reach), len(story))
+    need = {gold[i]["topic"] for i in rel}
+    m["topic_coverage"] = _ratio(len(need & {gold[r["id"]]["topic"] for r in shown if r["id"] in gold}), len(need))
+    m["relevant_in_top_cards"] = _ratio(sum(any(rows[i]["outcome"] == "card" for i in ids) for ids in story.values()), len(story))
     m["cards_shown"] = len(shown)
     m["card_cap_respected"] = 1.0 if len(shown) <= profile["mode"]["max_cards"] else 0.0
     m["reconciled"] = 1.0 if all(r["outcome"] in OUTCOMES for r in run["rows"]) and len(rows) == len(emails) else 0.0
@@ -105,15 +130,21 @@ GATES = [
     ("cards_with_valid_source", ">=", 1.0, "PRD"),
     ("reconciled", ">=", 1.0, "PRD"),
     ("card_cap_respected", ">=", 1.0, "PRD"),
+    ("relevant_reachable_rate", ">=", 0.95, "review"),
+    ("topic_coverage", ">=", 1.0, "review"),
     ("safety_false_positive_rate", "<=", 0.05, "proposed"),
     ("grounded_rate", ">=", 0.95, "proposed"),
     ("card_format_compliance", ">=", 0.95, "proposed"),
+    ("split_clean_rate", ">=", 0.95, "review"),
+    ("repeat_suppressed_rate", ">=", 0.85, "PRD target"),
 ]
 
 
 def check_gates(m: dict) -> list:
     out = []
     for name, op, target, src in GATES:
+        if name not in m:  # multi-story gates apply to the issues set only
+            continue
         v = m[name]
         ok = v >= target if op == ">=" else v <= target
         out.append({"metric": name, "value": v, "op": op, "target": target, "source": src, "pass": ok})

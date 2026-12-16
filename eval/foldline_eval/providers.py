@@ -104,6 +104,9 @@ class BaselineProvider:
             "evidence": [lead] if card else [],
         }
 
+    def split(self, email: dict) -> list:
+        return []  # no model: the pipeline falls back to one story per linked paragraph
+
     def group_stories(self, cards: list) -> list:
         """Merge by Jaccard overlap of key-claim words (>= 0.5)."""
         groups: list = []
@@ -172,13 +175,16 @@ class ClaudeProvider:
         out.setdefault("evidence", [])
         return out
 
+    def split(self, email: dict) -> list:
+        return self._call(prompts.SPLIT_SYSTEM, prompts.email_block(email), prompts.SPLIT_TOOL, 1500).get("sections", [])
+
     def group_stories(self, cards: list) -> list:
         if len(cards) < 2:
             return [[c["id"] for c in cards]]
         listing = json.dumps(
             [{"id": c["id"], "headline": c["headline"], "key_claim": c["key_claim"]} for c in cards], indent=1
         )
-        out = self._call(prompts.DEDUP_SYSTEM, f"<cards>\n{listing}\n</cards>", prompts.DEDUP_TOOL, 800)
+        out = self._call(prompts.DEDUP_SYSTEM, f"<cards>\n{listing}\n</cards>", prompts.DEDUP_TOOL, 3000)
         return _repair_groups(out.get("groups", []), [c["id"] for c in cards])
 
 
