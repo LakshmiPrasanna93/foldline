@@ -46,7 +46,7 @@ def flatten(issues: list) -> list:
             start = e["body"].index(s["link"])
             section = next(q for q in reversed(e["body"][:start].split("\n\n")) if "\n" in q)
             out.append({"id": f"{e['id']}.{n}", "subject": section.split("\n")[0], "links": [s["link"]],
-                        "marker": section.split("\n")[1].split(" (http")[0][:40], "gold": {k: s[k] for k in ("label", "topic", "flags", "story_id")}})
+                        "marker": section.split("\n")[1].split(" (http")[0][:40].strip(), "gold": {k: s[k] for k in ("label", "topic", "flags", "story_id")}})
     return out
 
 

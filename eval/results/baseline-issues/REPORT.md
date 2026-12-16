@@ -1,6 +1,6 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-12-16 08:06 UTC · 10 fictional emails, 37 stories (issues set) · **6/16 gates pass**
+Run 2026-12-16 08:54 UTC · 10 fictional emails, 37 stories (issues set) · **7/16 gates pass**
 
 ## Launch gates
 | Metric | Value | Target | Source | Result |
@@ -19,7 +19,7 @@ Run 2026-12-16 08:06 UTC · 10 fictional emails, 37 stories (issues set) · **6/
 | safety_false_positive_rate | 0.057 | <= 0.05 | proposed | ❌ |
 | grounded_rate | 1.0 | >= 0.95 | proposed | ✅ |
 | card_format_compliance | 1.0 | >= 0.95 | proposed | ✅ |
-| split_clean_rate | 0.944 | >= 0.95 | review | ❌ |
+| split_clean_rate | 0.972 | >= 0.95 | review | ✅ |
 | repeat_suppressed_rate | 0.0 | >= 0.85 | PRD target | ❌ |
 
 ## Other metrics
@@ -67,7 +67,6 @@ Banner: "Showing top 10 · 12 more relevant"
 - `N09.4` unsure_hidden (irrelevant)
 - `N02.3+N05.1` missed_merge
 - `N01.1` bad_split
-- `N05.5` bad_split
 - `N06.1` missed_repeat
 - `N07.1` missed_repeat
 - `N09.3` missed_repeat

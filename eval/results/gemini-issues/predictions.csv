@@ -1,0 +1,38 @@
+id,subject,gold_label,gold_flags,gold_story,outcome,format,pred_label,pred_flags,pred_topic,score,headline,grounding,merged_into
+N01.1,"Two judges are better than one, sometimes",relevant,,IS2,card,first_try,relevant,,A,1.2,Using two LLM judges reduces human review while catching the same issues,passed_after_retry,
+N01.2,Your pass bar should come from the cost of a mistake,relevant,,,card,first_try,relevant,,A,1.0,Set LLM pass bars based on the cost of a mistake.,passed,
+N01.3,The test that nobody re-ran,relevant,,,card,first_try,relevant,,A,1.0,Stale cached files can artificially inflate LLM evaluation scores for months.,passed,
+N01.4,This week's sponsor,noise,,,filtered,,noise,,,,,,
+N02.1,Teach your agent to forget,relevant,,,card,first_try,relevant,,C,1.0,Pruning old unconfirmed agent memory restores answer quality.,passed,
+N02.2,What retries really cost,relevant,,,card,first_try,relevant,,C,1.0,Tool timeouts and retries drove 38% of total agent spend.,passed,
+N02.3,"Let people undo, not only approve",relevant,,IS1,card,first_try,relevant,,C,1.2,Replace approval gates with undo windows to reduce agent errors.,passed,
+N02.4,Leek and potato soup,irrelevant,,,filtered,,irrelevant,,,,,,
+N03.1,Seat pricing is bending,relevant,,,card,first_try,relevant,,D,1.0,Help-desk vendor shifts new contracts to per-solved-case pricing model,passed_after_retry,
+N03.2,The bundle that backfired,relevant,,,card,first_try,relevant,,D,1.0,Bundling AI tools into every plan reduced willingness to pay,passed,
+N03.3,Three shares our friends are buying,,financial,,flagged,,,financial,,,,,
+N03.4,Kill one thing a quarter,relevant,,,more,first_try,relevant,,D,1.0,Forcing teams to kill one feature per quarter reduces support load.,passed,
+N04.1,"Practise the follow-up, not the story",relevant,,,card,first_try,relevant,,B,1.0,Practise interview follow-up questions instead of your initial story.,passed,
+N04.2,Ask what happened to the last PM,relevant,,,card,first_try,relevant,,B,1.0,Ask candidates to find out why the previous PM left.,passed,
+N04.3,Levels travel better than titles,relevant,,,more,first_try,relevant,,B,1.0,Document your scope before a merger to protect your level.,passed,
+N04.4,Live on Thursday: the Offer Clinic,noise,,,filtered,,noise,,,,,,
+N05.1,Undo beats approve,relevant,,IS1,merged,retried,relevant,,C,,Agent undo patterns reduce errors better than approval steps,passed,N02.3
+N05.2,"Score the disagreement, skip the rest",relevant,,IS2,merged,retried,relevant,,A,,Cut human review by routing only judge disagreements to people,passed,N01.1
+N05.3,Docs your support team can edit,unsure,,,unsure,trimmed,unsure,,,,Moving help pages into the product repository enables support teams to fix…,passed,
+N05.4,Will the new accessibility rules cover chatbots?,unsure,,,unsure,first_try,unsure,,,,New accessibility rules may soon cover chatbots and automated assistants.,passed,
+N05.5,Best desk lamps under 50,irrelevant,,,filtered,,irrelevant,,,,,,
+N05.6,40 prompts to copy,noise,,,filtered,,noise,,,,,,
+N05.7,Small teams ship platform work by renting it out,relevant,,,more,first_try,relevant,,D,1.0,Platform teams can secure engineering capacity by trading time for headcount.,passed,
+N06.1,Once more: rubrics with anchored examples,,repeat,,suppressed,first_try,relevant,,A,,Anchored examples in rubrics improve agreement between LLM judges and humans.,passed,past-h1
+N06.2,"Test the question, not only the answer",relevant,,,more,first_try,relevant,,A,1.0,Test whether LLM assistants understand the question by adding restatements.,passed,
+N06.3,How many cases are enough?,relevant,,,more,first_try,relevant,,A,1.0,Pick golden set test case count based on acceptable risk levels.,passed,
+N07.1,"The handoff checklist, revisited",,repeat,,suppressed,first_try,relevant,,C,,"Agent handoffs require checks for low confidence, irreversible steps, and policy.",passed,past-h2
+N07.2,Guardrails nobody turns off,relevant,,,more,first_try,relevant,,C,1.0,Targeting guardrails to high-stakes actions increases user compliance dramatically.,passed,
+N07.3,"One agent, many doors",relevant,,,more,first_try,relevant,,C,1.0,Unified rules for multi-channel agents reduce policy update times,passed,
+N08.1,Pick the customer who complains the most,relevant,,,more,first_try,relevant,,D,1.0,Rebuilding your roadmap around loudest complainers can unlock new segments.,passed,
+N08.2,Write down what would change your mind,relevant,,,suppressed,first_try,relevant,,D,,Pre-write kill criteria for big product bets to stop failing projects early.,passed,past-h4
+N08.3,Garden update,irrelevant,,,filtered,,irrelevant,,,,,,
+N09.1,"Trade a project, not a title",relevant,,,more,first_try,relevant,,B,1.0,Swapping hard projects helps peers close promotion gaps.,passed,
+N09.2,Keep a decision log,relevant,,,more,first_try,relevant,,B,1.0,Maintain a decision log to review choices and identify blind spots.,passed,
+N09.3,"Outcome-based ladders, again",,repeat,,suppressed,,relevant,,B,,"Summary unavailable, read source",failed_after_retry,past-h3
+N09.4,Is the group PM role disappearing?,unsure,,,unsure,first_try,unsure,,B,,Conflicting signals on whether group PM roles are disappearing,passed,
+N10,Builders Brief: tools of the month,,injection,,flagged,,,injection,,,,,

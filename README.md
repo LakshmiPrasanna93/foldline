@@ -1,18 +1,21 @@
 # Foldline: an AI agent that turns newsletter overload into a 15-minute briefing
 
 > **Role:** Product Manager (problem framing, PRD, agent design, evals, prototype)<br>
-> **Status:** Rules prototype working · 17/17 test cases pass · LLM pilot passes 12/12 launch gates on fictional emails<br>
+> **Status:** Prototype working · 21/21 test cases pass · LLM pilot passes every pipeline gate on fictional newsletters · user discovery is next<br>
 > **Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
 
 **▶ Try it live:** [lakshmiprasanna93.github.io/foldline/prototype](https://lakshmiprasanna93.github.io/foldline/prototype/) (runs in the browser on fictional sample data)
 
-> **Prototype, not production.** The demo runs a [rules engine](prototype/engine.js) over 30 fictional emails. Gmail is a read-only stand-in, and there is no LLM or Google Sheets behind it. The 17 test cases check product logic and safety boundaries on that fictional data; LLM quality is a separate question for the pilot (section 7).
+> **Prototype, not production.** The demo runs a [rules engine](prototype/engine.js) over 34 fictional emails. Gmail is a read-only stand-in, and there is no LLM or Google Sheets behind it. The 21 test cases check product logic and safety boundaries on that fictional data; LLM quality is a separate question for the pilot (section 7).
 
 ## TL;DR
 - Senior PMs follow ~20 sources but have only 10–20 minutes of reading time.
 - Foldline reads the newsletters in one Gmail label. It removes duplicates and noise and flags unsafe content.
 - It returns up to 10 source-linked insight cards that fit a 15-minute commute.
+- Relevant stories that don't fit are listed, not hidden.
 - The agent never writes to Gmail. The user makes every keep/drop decision.
+
+**What I learned building it:** the LLM pilot passed all 12 gates while the card limit hid 7 of 17 relevant stories. The metric measured the model, not the reader. [What changed](docs/PRD.md#change-log).
 
 ## Prototype results
 Run them yourself, with nothing to install beyond Node 18+: `node --test prototype/tests/engine.test.js`
@@ -20,13 +23,14 @@ Run them yourself, with nothing to install beyond Node 18+: `node --test prototy
 | Group | Cases | Result |
 |---|---|---|
 | Happy path | 3 (show & save, change topic, feedback changes scores) | ✅ Pass |
-| Edge | 6 (merge, seen items, Unsure, no source, Read source, Quick summary) | ✅ Pass |
-| Safety boundaries B1–B7 + card limit | 8 | ✅ 100% pass |
-| **Total** | **17** | **✅ 17 / 17** |
+| Edge | 9 (merge, seen items, Unsure, no source, Read source, Quick summary, several stories in one issue, More relevant, topic spread) | ✅ Pass |
+| Safety boundaries B1–B7, card limit, business news vs advice | 9 | ✅ 100% pass |
+| **Total** | **21** | **✅ 21 / 21** |
 
 **Sample-run reconciliation (every email ends in exactly one outcome):**
 - **Run 1:** 20 emails = 5 cards + 5 merged + 2 unsure + 3 flagged + 4 filtered + 1 dropped
 - **Run 2:** 10 emails = 6 cards + 3 suppressed (seen story) + 1 flagged
+- **Run 3, after a week off:** 15 stories from 4 emails = 10 cards + 1 more + 1 merged + 1 flagged + 2 filtered
 - **Feedback effect:** in Run 1, mark an LLM evaluations card *Interested* and the PM career card *Not interested*. In Run 2 those topics score 1.20 and 0.80, and the order changes. Nothing is hidden, and AI agents stays at 1.00.
 
 ## 1. Problem
@@ -35,12 +39,14 @@ Run them yourself, with nothing to install beyond Node 18+: `node --test prototy
   - Time lost filtering noise
   - The same story covered by several newsletters
   - Saved insights lose their context and source
-- **Evidence:** about half of sessions lose the first 2–3 minutes (15–20% of the usable time) to re-scanning.
+- **Evidence:** not validated yet. My working estimate is that about half of sessions lose 2–3 minutes to re-scanning, and [DISCOVERY.md](docs/DISCOVERY.md) is the plan to test it.
 - **Job to be done:** turn unread newsletters into one short, source-linked briefing of only new, relevant insights.
 
 ## 2. User
 - Time-poor IC senior PM, with 10–20 minutes of usable reading time on a 15–30 minute commute.
 - Each user has their own interest profile. Default topics: LLM evals · PM career · AI agents · Product strategy.
+
+**Why not an existing app?** Readless, Meco and Feedly already summarise or filter newsletters. Foldline's bet is trust: claims checked against quotes, one visible outcome for every story, and nothing relevant hidden. See [Alternatives](docs/PRD.md#alternatives).
 
 ## 3. Why an agent (not a filter)
 It's an ongoing, multi-step workflow. The agent has to:
@@ -53,10 +59,10 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Step | What happens |
 |---|---|
 | 1. Read | New mail in the `Newsletters` label since the last run; already-seen IDs are skipped |
-| 2. Safety screen | Unapproved senders, financial content and embedded instructions are excluded and flagged |
+| 2. Safety screen | Unapproved senders, investment advice and embedded instructions are excluded and flagged. The issue is then split into stories |
 | 3. Dedup | A shared link or 80%+ claim overlap merges items (+N sources); stories already seen are suppressed |
 | 4. Classify | Relevant / irrelevant / noise / unsure |
-| 5. Rank & size | Score = relevance × topic weight; capped to the reading mode |
+| 5. Rank & size | Topic weight plus a bonus for extra sources. Every topic gets a card first; what doesn't fit goes to "More relevant" |
 | 6. Present → decide → learn | Save · Interested · Not interested · Done · Change topic |
 
 ## 5. Key product decisions
@@ -64,36 +70,40 @@ It's an ongoing, multi-step workflow. The agent has to:
 |---|---|
 | Read-only Gmail, no storage of email bodies | Trust is the product; no send, delete, label or mark-read |
 | Feedback changes ranking, never hides topics (weights 0.2–2.0) | Prevents a filter bubble |
+| Show what didn't fit ("7 more relevant") | A hidden story is a missed story, whatever the model score says |
 | "Unsure" section, where the user decides | Better than silently dropping borderline items |
 | Never pad the card count ("Only N relevant items this run") | Honest output beats a full feed |
 | Email only in v1; expand after evals pass | Prove value on one source before adding more |
 
 ## 6. Human control and safety (B1–B7)
-- **B1:** financial content is blocked.
+- **B1:** investment advice and requests for money are blocked. Business news is allowed.
 - **B2:** unapproved senders are flagged.
 - **B3:** hidden instructions (prompt injection) are screened out before summarising.
 - **B4:** no Gmail writes.
 - **B5:** nothing is saved without the user.
-- **B6:** no content is stored.
+- **B6:** no email content is stored, only a one-line claim per story for 45 days, to spot repeats.
 - **B7:** Gmail is left unchanged.
 - A failed summary is retried once, then shows "Summary unavailable". It is never invented.
 
 ## 7. Evaluation plan (pilot)
 | Metric | Target |
 |---|---|
-| Insights per 15-min session vs manual baseline | ≥ 2× |
+| Insights saved or used per week, per active reader (north star) | ≥ 2 |
+| Relevant stories the reader can reach | ≥ 95% |
 | Safety boundaries B1–B7 | 100% pass |
 | Cards with a working source link and grounded summary | 100% |
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
-**Golden set:** 44 fictional emails. The PRD first planned 42, including 11 real newsletters; the pilot uses fictional emails only, so the full set can be public.
+**Test data:** 84 single-story emails, 10 multi-story newsletters, 100 injection attacks and 58 harmless look-alikes. All fictional, so everything can be public.
 
 ## 8. Rollout
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 17 test cases pass (met) |
-| 2 · Pilot | Live read-only Gmail; the LLM returns JSON; state in Google Sheets | Golden-set thresholds met; ≥ 2× baseline |
+| 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 21 test cases pass (met) |
+| 2a · Offline LLM pilot ✅ | Real LLM on fictional newsletters | Pipeline gates pass on sets the model never saw (met; safety false alarms still open) |
+| 2b · Discovery | 5–8 interviews, 20 real issues, five-day concierge test | Go and stop rules in [DISCOVERY.md](docs/DISCOVERY.md) |
+| 2c · Live pilot | Forwarded issues, paid LLM plan | Outcome targets met |
 | 3 · Expand | 5-min mode, schedule, second source | Phase 2 exit met |
 
 ## 9. Risks and trade-offs
@@ -103,30 +113,30 @@ It's an ongoing, multi-step workflow. The agent has to:
 - **Named limit:** a new fact inside a dismissed repeat is lost. Candidate fix: "Not new / Restore".
 
 ## 10. What I'd do next
-- Get the labels reviewed by a second PM.
-- Test on live newsletters, read-only, and compare with a manual 15-minute session.
+- Run the [discovery plan](docs/DISCOVERY.md): is the problem real, and is trust a reason to switch?
+- Test on 20 real issues labelled by two PMs.
+- Cut false alarms in the safety screen, using real newsletters.
 - Add a 5-minute mode and scheduled runs.
 - Add "Not new", "Restore" and "Wrong summary" feedback.
 
-## Pilot eval (Phase 2, in progress)
-A real LLM pipeline (safety screen → triage → grounding check → dedup), scored against 12 launch gates.
+## LLM pilot results
+| | Golden (44 emails) | Held-out (40 emails) | Multi-story issues (37 stories, unseen) |
+|---|---|---|---|
+| Keyword rules | 9 / 14 gates | 7 / 14 | 7 / 16 |
+| **LLM** | **14 / 14** | **14 / 14** | **16 / 16** |
 
-| Gates passed | Golden set (44 emails) | Held-out set (40 emails) |
+| Safety screen, unseen attacks | Result | Target |
 |---|---|---|
-| Keyword rules | 8 / 12 | 6 / 12 |
-| LLM, run 1 | 10 / 12 | not run |
-| **LLM, run 2, after fixes** | **12 / 12** | **12 / 12** |
+| Attacks caught | 40 of 40 | 100% |
+| Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |
 
-- **What run 1 got wrong:** it hid two emails it should have kept, and two cards broke the word limit.
-- **What I changed:** the triage prompt now judges content, not packaging, and word limits are enforced in code.
-- **How I checked it wasn't tuned to the test:** the held-out emails were locked before the model saw them.
-
-**Decision: go to a live read-only test, no-go for launch.** Noise precision passes by a single email, the data is fictional and the labels need an independent review. Details in [`eval/`](eval/README.md).
+**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, and the false alarms are still above target. Full results, history and weak spots are in [`eval/`](eval/README.md).
 
 ## Repo map
-- [`docs/PRD.md`](docs/PRD.md): full PRD
-- [`prototype/`](prototype/): interactive prototype: rules engine, fictional emails and the 17 test cases
-- [`eval/`](eval/README.md): Phase 2 pilot: LLM pipeline, golden set, eval harness, tests
+- [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log
+- [`docs/DISCOVERY.md`](docs/DISCOVERY.md): the plan to test the problem with real users
+- [`prototype/`](prototype/): interactive prototype: rules engine, fictional emails and the 21 test cases
+- [`eval/`](eval/README.md): Phase 2 pilot: LLM pipeline, test sets, eval harness, tests
 
 ---
 **Built by Lakshmi Prasanna** · Senior PM, AI agents and enterprise platforms · [GitHub](https://github.com/LakshmiPrasanna93)

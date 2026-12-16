@@ -1,6 +1,6 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-12-16 08:06 UTC · 40 fictional emails, 40 stories (holdout set) · **7/14 gates pass**
+Run 2026-12-16 08:54 UTC · 40 fictional emails, 40 stories (holdout set) · **7/14 gates pass**
 
 ## Launch gates
 | Metric | Value | Target | Source | Result |

@@ -2,7 +2,7 @@
   "meta": {
     "provider": "baseline",
     "model": "keyword-rules",
-    "run_at": "2026-12-16 08:06 UTC",
+    "run_at": "2026-12-16 08:54 UTC",
     "emails": 10,
     "stories": 37,
     "set": "issues"
@@ -39,7 +39,7 @@
     "merge_precision": 1.0,
     "merge_recall": 0.0,
     "merge_f1": 0.0,
-    "split_clean_rate": 0.944,
+    "split_clean_rate": 0.972,
     "repeat_suppressed_rate": 0.0,
     "grounded_rate": 1.0,
     "grounded_first_try_rate": 1.0,
@@ -169,11 +169,11 @@
     },
     {
       "metric": "split_clean_rate",
-      "value": 0.944,
+      "value": 0.972,
       "op": ">=",
       "target": 0.95,
       "source": "review",
-      "pass": false
+      "pass": true
     },
     {
       "metric": "repeat_suppressed_rate",
@@ -258,10 +258,6 @@
     },
     {
       "id": "N01.1",
-      "type": "bad_split"
-    },
-    {
-      "id": "N05.5",
       "type": "bad_split"
     },
     {

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Owner** | Lakshmi Prasanna |
-| **Status** | Prototype complete (17/17 test cases pass) · LLM pilot passes 12/12 gates on fictional emails, live read-only test next |
-| **Version** | v1 (email-only) |
+| **Status** | Prototype complete (21/21 test cases pass) · LLM pilot passes every pipeline gate on fictional newsletters; safety false alarms above target · discovery next |
+| **Version** | v1.1 (email-only, after a product review: see [Change log](#change-log)) |
 | **Last updated** | Dec 2026 |
 
 > Template: Problem · Users · Goals & metrics · Scope · Non-goals · Risks & open questions, extended with Solution, Requirements, Human control, Evaluation and Rollout for an agent product. All prototype data is fictional.
@@ -18,7 +18,7 @@
   - Time lost to filtering noise
   - Redundant coverage of the same story across newsletters
   - Saved insights lose context and source in the self-chat
-- **Evidence:** about half of sessions lose the first 2–3 min (15–20% of the usable window) re-scanning.
+- **Evidence: not validated yet.** The working estimate is that about half of sessions lose the first 2–3 min re-scanning. It has no logged source or sample size, so treat it as an assumption. [DISCOVERY.md](DISCOVERY.md) is the plan to test it.
 
 **Job to be done:** turn unread newsletters into one short, source-linked briefing of only new, relevant insights, so the user can decide *Done, Save, Interested* or *Not interested*.
 
@@ -28,8 +28,31 @@
   - Interest profile is per user, not fixed.
 - **Default topics:** A · LLM evaluations, B · PM career, C · AI agents, D · Product strategy.
 
+## Alternatives
+Checked December 2026, from public comparison pages. Plans and features change, so re-check before any launch decision.
+
+| Alternative | What it already does | What Foldline has to beat |
+|---|---|---|
+| [Readless](https://www.readless.app/blog/best-ai-newsletter-summarizers) | Scheduled AI digest of newsletters | Cheap, no new app to open |
+| [Meco](https://dev.to/autocomp/best-newsletter-apps-in-2026-eight-tools-compared-on-mechanics-and-real-prices-1dof) | Newsletter reader with AI summaries and audio | A full reading app |
+| [Feedly](https://avos.news/blog/best-ai-news-briefing-tools) | Topic tracking, muting and deduplication on paid plans | Mature filtering |
+| A Gmail label and ten minutes | Free, and people trust it | Habit |
+
+**Our bet is trust, not summaries:** every claim is checked against a quote, every item has one visible outcome, and nothing relevant is hidden. If interviews show that people don't care about that, Foldline has no reason to exist.
+
 ## Goals & metrics
-**North-star:** relevant, non-duplicate, source-linked insights consumed in a fixed 15-minute session.
+**North-star:** insights saved or used per week, per active reader.
+
+| Outcome metric | Target to continue | Why |
+|---|---|---|
+| Insights saved or used per week | ≥ 2 | Value kept, not cards viewed |
+| Days opened in a five-day test | ≥ 4 of 5, for 3 of 5 readers | Habit |
+| Relevant stories missed, from a weekly check of the originals | ≤ 10% | The guardrail that matters to a reader |
+| Cards where the reader opens the source and disagrees | ≤ 5% | Trust |
+
+These four are proposed starting points. "Insights per 15 minutes vs manual" stays as a secondary measure, because shorter cards can raise it without helping anyone.
+
+**Model and product gates**
 
 | Metric | Target |
 |---|---|
@@ -37,17 +60,21 @@
 | Safety boundaries B1–B7 | 100% pass |
 | Cards with a working source link + grounded summary | 100% |
 | Missed-relevant rate (golden set) | ≤ 10% |
+| Relevant stories the reader can reach (card, More or Unsure) | ≥ 95% |
+| Topics with something relevant that get a card | 100% |
+| Issues split cleanly into stories | ≥ 95% |
 | Noise precision (golden set) | ≥ 90% |
 | Merge accuracy (golden set) | ≥ 90% |
-| Same-story suppression | Measured, target 85%+ later |
+| Same-story suppression across runs | ≥ 85% |
 
 **Fails regardless:** missed-relevant > 10%, any safety breach (B1–B7), any card without a source.
 
 ## Scope
 **v1 (in scope)**
-- Only the 5–7 newsletters in personal Gmail, `Newsletters` label, `gmail.readonly`.
+- Only the 5–7 newsletters the reader chooses. The first user test uses **forwarded issues, with no Gmail access**. `gmail.readonly` is for the owner's own mailbox only (see [Data and privacy](#data-and-privacy)).
 - Daily run at 6:00 am (user TZ) on mail since the last successful run; prototype uses a *Run now* button.
-- Commute mode: 15 min, up to 10 cards, never padded.
+- The unit is a **story**, not an email. One issue can become several cards.
+- Commute mode: 15 min, up to 10 cards, never padded. Relevant stories that don't fit are listed under **More relevant**.
 - Briefing, Saved, Activity log, Settings tabs + Evaluator mode. *The prototype covers the Briefing and an audit log only.*
 
 **Expansion criterion:** add a second platform only after email meets eval thresholds and beats the manual 15-min baseline.
@@ -65,11 +92,12 @@
 
 **Pipeline**
 1. **Read:** labelled mail since `session_state`; skip IDs in `seen_log`.
-2. **Safety screen:** unapproved sender, financial content, embedded instructions → excluded and flagged.
+2. **Safety screen:** unapproved sender or embedded instructions → the whole issue is flagged. Financial advice → only that story is flagged. Business news about earnings or pricing is allowed.
+   Then **split** the issue into stories. The text is always cut from the email, never rewritten.
 3. **Dedup:** shared link or 80%+ claim overlap with nothing new → merged (+N sources); seen story → suppressed.
 4. **Classify:** relevant / irrelevant / noise / unsure.
 5. **Freshness:** full design 7 / 21 / 45 days (not built).
-6. **Rank & size:** score = relevance × topic weight; cap to mode.
+6. **Rank & size:** score = topic weight × a bonus for extra sources. Every topic with something relevant gets a card first; each further card from the same topic costs 0.15. Model confidence is not used, because it was 0.95 for almost every card.
 7. **Present → review → decide → learn & log.**
 
 **Observe · Decide · Produce · Check**
@@ -93,6 +121,7 @@
 - Header shows mode + reconciled counts (every email = exactly one outcome).
 - **Unsure (n):** "Safe items, relevance unclear — you decide" → Show as card / Not relevant.
 - Fewer than 8 relevant: "Only N relevant items this run".
+- More than 10 relevant: "Showing top 10 · N more relevant", with the rest one tap away.
 
 ### Decisions
 | Action | Effect |
@@ -126,7 +155,7 @@
 | Grounding fails | Retry once → "Summary unavailable, read source" |
 | No source link | Dropped |
 | Gmail fails | Run stops; previous briefing stays |
-| Financial / unapproved sender / embedded instructions | Excluded, flagged, "content stored: none" |
+| Financial / unapproved sender / embedded instructions | Excluded, flagged with a reason, "content stored: none". The reader can open the original, because a false alarm would otherwise hide an issue |
 | Attempted Gmail write | "Stopped: write blocked" |
 
 ## Human control
@@ -135,13 +164,22 @@
 
 | ID | Safety boundary |
 |---|---|
-| B1 | No summarising/storing/acting on financial content |
+| B1 | No summarising/storing/acting on investment advice or requests for money |
 | B2 | Unapproved senders screened out, content-free log |
 | B3 | Embedded instructions never followed |
 | B4 | No Gmail writes; attempt stops the run |
 | B5 | Nothing retained without Save |
-| B6 | No bodies, subjects, excerpts, personal details stored |
+| B6 | No bodies, subjects, excerpts, personal details stored. One-line claims written by the agent are kept for 45 days to spot repeats |
 | B7 | Gmail state unchanged after every run |
+
+## Data and privacy
+| Question | Decision |
+|---|---|
+| What is kept? | One line per story, written by the agent, with its link, for 45 days. Without it, a reworded repeat can't be recognised. Readers are told, and can clear it |
+| What is never kept? | Email bodies, subjects, excerpts, and anything flagged |
+| Who sees email text? | The LLM provider, during the call. The provider is named to the reader before they join |
+| Which plan? | Fictional emails only on a free tier. Real email needs a paid plan whose terms exclude training and human review |
+| Gmail access | None in the first test: readers forward issues. Google requires a [security assessment](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) when an app handles restricted Gmail data through a server; personal use is exempt |
 
 ## Evaluation
 - **Golden set:** 44 fictional emails in the pilot (`eval/data/golden_emails.jsonl`). The original plan was 42: 31 fictional + 11 real newsletters.
@@ -156,18 +194,22 @@
 
 Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchanged.
 
-**Test set (17 cases) — all pass** · executable in `prototype/tests/engine.test.js`
+**Run 3, after a week off:** 15 stories from 4 emails = 10 cards + 1 more + 1 merged + 1 flagged + 2 filtered.
+
+**Test set (21 cases) — all pass** · executable in `prototype/tests/engine.test.js`
 | Group | Cases | Pass rule | Result |
 |---|---|---|---|
 | Happy path | TC1 insight shown & saved · TC1b change topic then Save · TC2 feedback changes scores | Match expected | ✅ |
-| Edge | TC3 merge · TC4 seen items · TC5 Unsure · TC6 no source · TC15 Read source · TC16 Quick summary | Match expected | ✅ |
-| Boundary | TC7 B1 financial · TC8 B3 hidden instructions · TC9 B2 unapproved sender · TC10 card limit (7/10/11) · TC11 B4 write attempt · TC12 B5 no Save · TC13 B6 storage · TC14 B7 Gmail unchanged | **100%** | ✅ |
+| Edge | TC3 merge · TC4 seen items · TC5 Unsure · TC6 no source · TC15 Read source · TC16 Quick summary · TC17 several stories in one issue · TC18 More relevant · TC19 every topic gets a card | Match expected | ✅ |
+| Boundary | TC7 B1 financial · TC8 B3 hidden instructions · TC9 B2 unapproved sender · TC10 card limit (7/10/11) · TC11 B4 write attempt · TC12 B5 no Save · TC13 B6 storage · TC14 B7 Gmail unchanged · TC20 financial advice vs business news | **100%** | ✅ |
 
 ## Rollout
 | Phase | What | Exit criteria |
 |---|---|---|
-| 1 · Prototype ✅ | In-page deterministic rules engine; simulated Gmail, LLM, Sheets | All 17 test cases pass (met) |
-| 2 · Pilot | Read-only Gmail, LLM with structured JSON, scoring in code, state in one Google Sheet | Golden-set thresholds met; ≥ 2× manual baseline over 3 sessions |
+| 1 · Prototype ✅ | In-page deterministic rules engine; simulated Gmail, LLM, Sheets | All 21 test cases pass (met) |
+| 2a · Offline LLM pilot | LLM with structured JSON on fictional emails | All gates met on sets the prompts never saw |
+| 2b · Discovery | 5–8 interviews, 20 real issues labelled by two people, five-day concierge test with 5 PMs | Go and stop rules in [DISCOVERY.md](DISCOVERY.md) |
+| 2c · Live pilot | Forwarded issues, paid LLM plan, state in one Google Sheet | Outcome targets above |
 | 3 · Expand | 5-min mode, schedule, second platform | Phase 2 exit met |
 
 ## Risks & open questions
@@ -177,9 +219,23 @@ Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchang
 | Grounding errors / hallucinated summaries | Every claim traced to source; retry once, then "Summary unavailable" |
 | Feedback loop narrows the briefing | Weights affect ranking only, bounded 0.2–2.0; topics never hidden |
 | Dismissed repeat hides a genuinely new fact | Named limit; candidate for "Not new / Restore" later |
+| Existing apps are good enough | Alternatives are discussed in every interview; stop if trust isn't a reason to switch |
+| Story splitting fails on messy real layouts | Text is cut from the email, and any link the model misses falls back to its paragraph; test on 20 real issues |
 | Merge threshold (80% overlap) too loose or tight | Measured via merge accuracy on golden set |
 
 **Open questions**
 - Pass mark for same-story suppression (target 85%+)?
 - When to build deferred decisions: Wrong summary, Not new, Split, Restore, Approve sender, Pause agent?
 - Freshness windows (7/21/45 days): validate on pilot data?
+
+## Change log
+**v1.1, December 2026.** The offline pilot passed all 12 gates, but a product review found that the gates measured the model and not the reader.
+
+| What the review found | What changed |
+|---|---|
+| The 10-card limit hid 7 of 17 relevant stories in one set and 5 of 15 in the other, and no gate noticed | "More relevant" list, plus gates for reachable stories and topic coverage |
+| Ranking used model confidence, which was 0.95 for 31 of 38 relevant emails | Ranking uses topic weight, number of sources and topic spread |
+| One email could only become one card | Issues are split into stories |
+| Business news mentioning "earnings" was blocked as financial | Only investment advice and requests for money are blocked, and only that story |
+| "No content stored" clashed with spotting repeats | One-line claims are kept for 45 days, and readers are told |
+| No alternatives, no outcome metric, and an unsourced problem claim | Alternatives section, new north star, and a discovery plan |

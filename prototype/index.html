@@ -260,7 +260,7 @@ function render(){
   $('unsureTitle').textContent = `Unsure (${r.unsure.length})`;
   $('unsureBody').innerHTML = r.unsure.map(u => `<div class="unsure-item"><div class="txt"><div class="h">${esc(u.headline)}</div><div class="r">${esc(u.reason)}</div></div>
     <div class="actions"><button class="actbtn" data-act="card" data-id="${u.id}">Show as card</button><button class="actbtn" data-act="reject" data-id="${u.id}">Not relevant</button></div></div>`).join('');
-  $('auditTable').innerHTML = r.audit.map(a => `<div class="auditrow"><span class="id">${a.id}</span><span class="rule ${a.outcome === 'flagged' ? 'flag' : 'filter'}">${a.outcome}</span><span class="note">${esc(a.note)}</span></div>`).join('');
+  $('auditTable').innerHTML = r.audit.map(a => `<div class="auditrow"><span class="id">${a.id}</span><span class="rule ${a.outcome === 'flagged' ? 'flag' : 'filter'}">${a.outcome}</span><span class="note">${esc(a.note)}${a.outcome === 'flagged' ? ` · <button class="sourcebtn" data-act="source" data-id="${a.id}">Open original</button>` : ''}</span></div>`).join('');
   $('footstate').textContent = 'ranking weights this run · ' + Object.keys(topics).map(t => `${topics[t].name} ${r.weights[t].toFixed(1)}`).join(' · ');
   for (const n of [1, 2, 3]) $('tab-run' + n).setAttribute('aria-pressed', run === n);
 }
