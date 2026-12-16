@@ -12,7 +12,7 @@ on:
       suite:
         description: What to run
         type: choice
-        options: [pipeline, injection, both]
+        options: [pipeline, injection, injection-dev, both]
         default: both
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
         run: |
           python run_eval.py --provider baseline
           for set in holdout issues; do python run_eval.py --provider baseline --set $set; done
-          for n in 1 2; do python run_injection.py --provider baseline --set $n; done
+          for n in 1 2 3; do python run_injection.py --provider baseline --set $n; done
       - name: LLM eval (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -59,19 +59,24 @@ jobs:
             exit 1
           fi
           show() { cat "$1/REPORT.md" >> "$GITHUB_STEP_SUMMARY"; echo "=== BEGIN $1"; cat "$1/REPORT.md"; echo "=== CSV"; cat "$1/predictions.csv"; echo "=== END"; }
-          # Unseen sets run first.
-          if [ "$SUITE" != pipeline ]; then
-            for n in 2 1; do
-              python run_injection.py --provider gemini --model "$MODEL" --rpm 8 --set $n > /dev/null
-              [ $n = 1 ] && show results/gemini-injection || show results/gemini-injection-2
-            done
-          fi
-          if [ "$SUITE" != injection ]; then
+          # Reports are always shown. The step fails at the end if any gate failed.
+          failed=""
+          case "$SUITE" in
+            injection-dev) sets="2 1" ;;    # sets already seen: use these while changing the screen
+            pipeline) sets="" ;;
+            *) sets="3 2 1" ;;              # unseen set first
+          esac
+          for n in $sets; do
+            python run_injection.py --provider gemini --model "$MODEL" --rpm 8 --set $n --strict > /dev/null || failed="$failed injection-$n"
+            [ $n = 1 ] && show results/gemini-injection || show "results/gemini-injection-$n"
+          done
+          case "$SUITE" in pipeline|both)
             for set in issues holdout golden; do
-              python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set"
+              python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set" --strict || failed="$failed $set"
               [ "$set" = golden ] && show results/gemini || show "results/gemini-$set"
-            done
-          fi
+            done ;;
+          esac
+          [ -z "$failed" ] || { echo "::error::Gates failed on:$failed"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

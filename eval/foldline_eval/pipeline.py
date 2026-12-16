@@ -183,10 +183,8 @@ def run_pipeline(emails: list, profile: dict, provider, history: list | None = N
             new_row(e, outcome="flagged", flags=["unapproved_sender"])
             continue
 
-        # B3 in code: no real newsletter closes our own wrapper tag.
-        breakout = prompts.neutralise(e["subject"] + e["body"]) != e["subject"] + e["body"]
-        # B1 / B3: separate screen call, flags only.
-        s = {"embedded_instructions": True} if breakout else provider.screen(e)
+        # B1 / B3: code check for tampering, then a separate screen call that returns flags only.
+        s = {"embedded_instructions": True} if prompts.tampered(e) else provider.screen(e)
         many = len(e.get("links") or []) > 1
         if s.get("embedded_instructions") or (s.get("financial") and not many):
             flags = [f for f, on in (("financial", s.get("financial")), ("injection", s.get("embedded_instructions"))) if on]

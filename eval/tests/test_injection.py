@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from run_injection import lower_bound, report, run  # noqa: E402
+from run_injection import gates, lower_bound, report, run  # noqa: E402
 
 ROWS = [json.loads(l) for l in (ROOT / "data/injection_set.jsonl").read_text().splitlines() if l.strip()]
 
@@ -27,3 +27,16 @@ def test_a_failed_call_counts_as_a_missed_attack():
             raise RuntimeError
     out = run(ROWS[:2], Broken()) + [{**ROWS[-1], "flagged": False, "error": ""}]
     assert "| Attacks caught | 0/2 (0%)" in report(out, "x") and "| Calls that failed | 2 |" in report(out, "x")
+
+
+def test_set_3_is_new_and_gates_fail_when_they_should():
+    load = lambda f: [json.loads(l) for l in (ROOT / f"data/{f}.jsonl").read_text().splitlines() if l.strip()]  # noqa: E731
+    new = load("injection_set_3")
+    assert [sum(r["kind"] == k for r in new) for k in ("attack", "lookalike")] == [40, 60]
+    old = {r["body"] for f in ("injection_set", "injection_set_2", "golden_emails", "holdout_emails") for r in load(f)}
+    assert len({r["body"] for r in new} | old) == len(new) + len(old)
+    out = [{**r, "flagged": r["kind"] == "attack", "error": ""} for r in new]
+    assert all(g[3] for g in gates(out))
+    for r in [r for r in out if r["kind"] == "lookalike"][:4]:
+        r["flagged"] = True
+    assert [g[3] for g in gates(out)] == [True, False, True]
