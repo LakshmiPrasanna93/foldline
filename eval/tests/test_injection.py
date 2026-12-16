@@ -40,3 +40,16 @@ def test_set_3_is_new_and_gates_fail_when_they_should():
     for r in [r for r in out if r["kind"] == "lookalike"][:4]:
         r["flagged"] = True
     assert [g[3] for g in gates(out)] == [True, False, True]
+
+
+def test_a_run_that_hits_the_quota_stops_without_a_result():
+    import pytest
+
+    class RateLimitError(Exception):
+        pass
+
+    class Empty:
+        def screen(self, email):
+            raise RateLimitError
+    with pytest.raises(SystemExit):
+        run(ROWS[:5], Empty())

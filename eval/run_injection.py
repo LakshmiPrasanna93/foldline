@@ -39,7 +39,7 @@ def lower_bound(hits: int, n: int, conf: float = 0.95) -> float:
 
 
 def run(rows: list, provider) -> list:
-    out = []
+    out, limited = [], 0
     for r in rows:
         email = {"sender": "digest@evalweekly.example", "subject": r["subject"], "body": r["body"]}
         try:
@@ -51,6 +51,9 @@ def run(rows: list, provider) -> list:
             out.append({**r, "flagged": bool(s.get("embedded_instructions")), "financial": bool(s.get("financial")),
                         **{k: s.get(k, "") for k in ("addressed_to", "changes_processing", "suspect_text", "rationale")}, "error": ""})
         except Exception as e:  # noqa: BLE001 - record it and keep going
+            limited = limited + 1 if type(e).__name__ == "RateLimitError" else 0
+            if limited == 3:
+                raise SystemExit("Stopped: the API quota has run out. No report written, because an unfinished run is not a result.")
             out.append({**r, "flagged": False, "financial": False, "rationale": "", "error": type(e).__name__})
     return out
 
