@@ -91,17 +91,19 @@ Full reports: [held-out](results/gemini-holdout/REPORT.md) · [golden](results/g
 ```bash
 cd eval
 pip install -r requirements.txt
-python -m pytest -q tests                     # 16 product-logic tests, no key needed
+python -m pytest -q tests                     # 19 tests, no key needed
 python run_eval.py --provider baseline        # keyword rules, no key needed
 ```
 
 **LLM run on a free key (Gemini):** get a key at [aistudio.google.com](https://aistudio.google.com) → *Get API key*, then:
 ```bash
 export GEMINI_API_KEY=...                     # Windows PowerShell: $env:GEMINI_API_KEY="..."
-python run_eval.py --provider gemini --rpm 8  # ~85 calls, ~10 min on the free tier
+python run_eval.py --provider gemini --rpm 8                 # golden set, ~80 calls, ~10 min
+python run_eval.py --provider gemini --rpm 8 --set holdout   # held-out set, ~75 calls, ~10 min
+python run_injection.py --provider gemini --rpm 8            # safety screen, 90 calls, ~12 min
 ```
 
-**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*. The report appears on the run page. Pushes and pull requests only run the tests and the keyword baseline.
+**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose `pipeline` (both email sets, ~155 calls), `injection` (90 calls) or `both`. The reports appear on the run page. Pushes and pull requests only run the tests and the keyword baseline.
 
 | Provider | Key env var | Default model | Cost |
 |---|---|---|---|
@@ -111,7 +113,7 @@ python run_eval.py --provider gemini --rpm 8  # ~85 calls, ~10 min on the free t
 | `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | Paid, < $1 per run |
 | `openai-compat` | `OPENAI_COMPAT_API_KEY` + `--base-url` | set with `--model` | Any OpenAI-compatible API |
 
-All providers use the same prompts, forced tool calls and pipeline, so results are comparable model to model. Gemini runs can vary slightly, because Gemini 3.x has no temperature control. `--model` overrides the default, `--rpm` throttles requests for free-tier limits, `--strict` exits non-zero when any gate fails (for CI), and `--price-in/--price-out` (USD per million tokens) adds a cost estimate. Results go to `results/<provider>/`.
+All providers use the same prompts, forced tool calls and pipeline, so results are comparable model to model. Gemini runs can vary slightly, because Gemini 3.x has no temperature control. `--model` overrides the default, `--rpm` throttles requests for free-tier limits, `--strict` exits non-zero when any gate fails (for CI), and `--price-in/--price-out` (USD per million tokens) adds a cost estimate. Results go to `results/<provider>/`, with `-holdout` or `-injection` added for those sets.
 
 ## Not covered yet
 - Live Gmail (`gmail.readonly`). This run reads the golden set from a file

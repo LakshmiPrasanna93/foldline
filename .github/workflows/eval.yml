@@ -9,6 +9,11 @@ on:
       model:
         description: Gemini model
         default: gemini-3.5-flash-lite
+      suite:
+        description: What to run
+        type: choice
+        options: [pipeline, injection, both]
+        default: both
 
 permissions:
   contents: read
@@ -41,16 +46,24 @@ jobs:
         run: |
           python run_eval.py --provider baseline
           python run_eval.py --provider baseline --set holdout
+          python run_injection.py --provider baseline
       - name: LLM eval (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MODEL: ${{ inputs.model }}
+          SUITE: ${{ inputs.suite }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Add a GEMINI_API_KEY repository secret first (Settings > Secrets and variables > Actions)."
             exit 1
           fi
+          if [ "$SUITE" != pipeline ]; then
+            python run_injection.py --provider gemini --model "$MODEL" --rpm 8
+            cat results/gemini-injection/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+            echo "=== BEGIN injection predictions.csv"; cat results/gemini-injection/predictions.csv; echo "=== END injection"
+          fi
+          [ "$SUITE" = injection ] && exit 0
           for set in holdout golden; do
             python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set"
             dir=results/gemini; [ "$set" = golden ] || dir="results/gemini-$set"
