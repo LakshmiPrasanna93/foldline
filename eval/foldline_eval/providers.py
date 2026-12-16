@@ -78,7 +78,7 @@ class BaselineProvider:
             "rationale": "keyword rules",
         }
 
-    def triage(self, email: dict, feedback: str | None = None) -> dict:
+    def triage(self, email: dict, feedback: str | None = None, kind: str = "grounding") -> dict:
         text = (email["subject"] + " " + email["body"]).lower()
         words = content_words(text)
         hits = {t: len(words & kws) for t, kws in self.topic_words.items()}
@@ -163,10 +163,11 @@ class ClaudeProvider:
     def screen(self, email: dict) -> dict:
         return self._call(prompts.SCREEN_SYSTEM, prompts.email_block(email), prompts.SCREEN_TOOL, 200)
 
-    def triage(self, email: dict, feedback: str | None = None) -> dict:
+    def triage(self, email: dict, feedback: str | None = None, kind: str = "grounding") -> dict:
         user = prompts.email_block(email)
         if feedback:
-            user += "\n\n" + prompts.GROUNDING_RETRY_NOTE.format(problem=feedback)
+            note = prompts.FORMAT_RETRY_NOTE if kind == "format" else prompts.GROUNDING_RETRY_NOTE
+            user += "\n\n" + note.format(problem=feedback)
         out = self._call(self.triage_system, user, prompts.TRIAGE_TOOL)
         out.setdefault("evidence", [])
         return out

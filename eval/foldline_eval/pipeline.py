@@ -60,6 +60,37 @@ def word_count(s: str) -> int:
     return len(s.split())
 
 
+LIMITS = {"headline": 12, "why_it_matters": 20}
+
+
+def format_problem(card: dict) -> str | None:
+    over = [f"{f} has {word_count(card.get(f, ''))} words, the limit is {n}"
+            for f, n in LIMITS.items() if word_count(card.get(f, "")) > n]
+    return "; ".join(over) or None
+
+
+def fit(text: str, limit: int) -> str:
+    """Last resort: cut at the last clause that fits, else at the word limit."""
+    words = text.split()
+    if len(words) <= limit:
+        return text
+    for end in range(limit, 3, -1):
+        if words[end - 1][-1] in ",;:.":
+            return " ".join(words[:end]).rstrip(",;:")
+    return " ".join(words[:limit]) + "…"
+
+
+def enforce_limits(card: dict, email: dict, provider) -> tuple[dict, str]:
+    """Ask once for a shorter card, then trim in code. A retry never changes the label."""
+    problem = format_problem(card)
+    if not problem:
+        return card, "first_try"
+    again = provider.triage(email, feedback=problem, kind="format")
+    if again.get("label") == card["label"] and not grounding_problem(again, email["body"]) and not format_problem(again):
+        return {**card, **{f: again[f] for f in LIMITS}}, "retried"
+    return {**card, **{f: fit(card[f], n) for f, n in LIMITS.items()}}, "trimmed"
+
+
 def run_pipeline(emails: list, profile: dict, provider) -> dict:
     approved = set(profile["approved_senders"])
     weights = profile["weights"]
@@ -70,7 +101,7 @@ def run_pipeline(emails: list, profile: dict, provider) -> dict:
     for e in emails:
         row = {"id": e["id"], "outcome": None, "flags": [], "label": None, "topic": None,
                "headline": "", "why_it_matters": "", "score": None, "source": None,
-               "grounding": None, "summary_unavailable": False, "merged_into": None, "plus_sources": 0}
+               "grounding": None, "summary_unavailable": False, "merged_into": None, "plus_sources": 0, "format": None}
         rows[e["id"]] = row
 
         # B2: unapproved sender. Content is never sent to the model.
@@ -106,6 +137,7 @@ def run_pipeline(emails: list, profile: dict, provider) -> dict:
             row.update(summary_unavailable=True, headline="Summary unavailable, read source",
                        why_it_matters="", grounding="failed_after_retry")
         else:
+            t, row["format"] = enforce_limits(t, e, provider)
             row.update(headline=t["headline"], why_it_matters=t["why_it_matters"],
                        grounding="passed_after_retry" if retried else "passed")
         row["key_claim"] = t.get("key_claim", "")

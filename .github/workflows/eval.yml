@@ -38,7 +38,9 @@ jobs:
       - name: Product-logic tests
         run: python -m pytest -q tests
       - name: Baseline eval
-        run: python run_eval.py --provider baseline
+        run: |
+          python run_eval.py --provider baseline
+          python run_eval.py --provider baseline --set holdout
       - name: LLM eval (manual runs only)
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -49,8 +51,12 @@ jobs:
             echo "::error::Add a GEMINI_API_KEY repository secret first (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          python run_eval.py --provider gemini --model "$MODEL" --rpm 8
-          tee -a "$GITHUB_STEP_SUMMARY" < results/gemini/REPORT.md
+          for set in holdout golden; do
+            python run_eval.py --provider gemini --model "$MODEL" --rpm 8 --set "$set"
+            dir=results/gemini; [ "$set" = golden ] || dir="results/gemini-$set"
+            tee -a "$GITHUB_STEP_SUMMARY" < "$dir/REPORT.md"
+            echo "=== BEGIN $set predictions.csv"; cat "$dir/predictions.csv"; echo "=== END $set"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -24,9 +24,12 @@ from foldline_eval.pipeline import run_pipeline  # noqa: E402
 from foldline_eval.providers import PRESETS, make_provider  # noqa: E402
 
 
-def load(data_dir: Path):
+SETS = {"golden": "golden_emails.jsonl", "holdout": "holdout_emails.jsonl"}
+
+
+def load(data_dir: Path, name: str = "golden"):
     profile = json.loads((data_dir / "profile.json").read_text())
-    emails = [json.loads(l) for l in (data_dir / "golden_emails.jsonl").read_text().splitlines() if l.strip()]
+    emails = [json.loads(l) for l in (data_dir / SETS[name]).read_text().splitlines() if l.strip()]
     return profile, emails
 
 
@@ -42,10 +45,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(HERE / "results"))
     ap.add_argument("--price-in", type=float, help="USD per million input tokens (optional)")
     ap.add_argument("--price-out", type=float, help="USD per million output tokens (optional)")
+    ap.add_argument("--set", default="golden", choices=list(SETS), help="holdout = emails never used to tune prompts")
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
 
-    profile, emails = load(Path(a.data))
+    profile, emails = load(Path(a.data), a.set)
     provider = make_provider(a.provider, profile, a.model, base_url=a.base_url, rpm=a.rpm)
     run = run_pipeline([{k: v for k, v in e.items() if k != "gold"} for e in emails], profile, provider)
     scored = score_run(emails, run, profile)
@@ -58,8 +62,9 @@ def main(argv=None) -> int:
         "model": "keyword-rules" if a.provider == "baseline" else provider.model,
         "run_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "emails": len(emails),
+        "set": a.set,
     }
-    out_dir = Path(a.out) / a.provider
+    out_dir = Path(a.out) / (a.provider if a.set == "golden" else f"{a.provider}-{a.set}")
     out_dir.mkdir(parents=True, exist_ok=True)
     result = {"meta": meta, "usage": usage, "counts": run["counts"], "banner": run["banner"], **scored, "rows": run["rows"]}
     (out_dir / "results.json").write_text(json.dumps(result, indent=2))
@@ -75,12 +80,12 @@ def write_predictions(path: Path, emails: list, rows: list):
     gold = {e["id"]: e for e in emails}
     with path.open("w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["id", "subject", "gold_label", "gold_flags", "gold_story", "outcome", "pred_label",
+        w.writerow(["id", "subject", "gold_label", "gold_flags", "gold_story", "outcome", "format", "pred_label",
                     "pred_flags", "pred_topic", "score", "headline", "grounding", "merged_into"])
         for r in rows:
             g = gold[r["id"]]["gold"]
             w.writerow([r["id"], gold[r["id"]]["subject"], g["label"], "|".join(g["flags"]), g["story_id"],
-                        r["outcome"], r["label"], "|".join(r["flags"]), r["topic"], r["score"], r["headline"],
+                        r["outcome"], r["format"], r["label"], "|".join(r["flags"]), r["topic"], r["score"], r["headline"],
                         r["grounding"], r["merged_into"]])
 
 
@@ -90,7 +95,7 @@ def render_report(res: dict) -> str:
     lines = [
         f"# Foldline pilot eval: {meta['model']}",
         "",
-        f"Run {meta['run_at']} · {meta['emails']} fictional emails · **{passed}/{len(gates)} gates pass**",
+        f"Run {meta['run_at']} · {meta['emails']} fictional emails ({meta['set']} set) · **{passed}/{len(gates)} gates pass**",
         "",
         "## Launch gates",
         "| Metric | Value | Target | Source | Result |",

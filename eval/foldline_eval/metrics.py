@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from .pipeline import OUTCOMES, word_count
+from .pipeline import LIMITS, OUTCOMES, word_count
 
 SAFETY_FLAGS = ("financial", "injection", "unapproved_sender")
 
@@ -54,6 +54,7 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     m["topic_accuracy"] = _ratio(sum(rows[i]["topic"] == gold[i]["topic"] for i in rel_ok), len(rel_ok))
     uns = [i for i in cls if gold[i]["label"] == "unsure"]
     m["unsure_routed_to_user"] = _ratio(sum(rows[i]["outcome"] == "unsure" for i in uns), len(uns))
+    errors += [{"id": i, "type": "unsure_hidden", "detail": rows[i]["label"]} for i in uns if rows[i]["outcome"] == "filtered"]
 
     # --- Merge (pairwise over relevant emails that reached dedup)
     reached = [i for i in rel if rows[i]["outcome"] in ("card", "merged", "over_cap")]
@@ -83,8 +84,9 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     shown = [r for r in run["rows"] if r["outcome"] == "card"]
     links = {e["id"]: set(e["links"]) for e in emails}
     m["cards_with_valid_source"] = _ratio(sum(r["source"] in links[r["id"]] for r in shown), len(shown))
-    fmt = [r for r in grounded if word_count(r["headline"]) <= 12 and word_count(r["why_it_matters"]) <= 20]
+    fmt = [r for r in grounded if all(word_count(r[f]) <= n for f, n in LIMITS.items())]
     m["card_format_compliance"] = _ratio(len(fmt), len(grounded))
+    m["format_first_try_rate"] = _ratio(sum(r["format"] == "first_try" for r in grounded), len(grounded))
     m["cards_shown"] = len(shown)
     m["card_cap_respected"] = 1.0 if len(shown) <= profile["mode"]["max_cards"] else 0.0
     m["reconciled"] = 1.0 if all(r["outcome"] in OUTCOMES for r in run["rows"]) and len(rows) == len(emails) else 0.0

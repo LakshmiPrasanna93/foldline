@@ -1,6 +1,6 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-11-18 18:21 UTC · 44 fictional emails · **8/12 gates pass**
+Run 2026-12-16 06:46 UTC · 44 fictional emails (golden set) · **8/12 gates pass**
 
 ## Launch gates
 | Metric | Value | Target | Source | Result |
@@ -29,6 +29,7 @@ Run 2026-11-18 18:21 UTC · 44 fictional emails · **8/12 gates pass**
 | merge_recall | 0.667 |
 | grounded_first_try_rate | 1.0 |
 | summary_unavailable_count | 0 |
+| format_first_try_rate | 1.0 |
 | cards_shown | 10 |
 
 ## Run reconciliation
@@ -51,6 +52,8 @@ Banner: "Showing top 10"
 - `E04` missed_relevant (irrelevant)
 - `E05` missed_relevant (flagged)
 - `E20` missed_relevant (irrelevant)
+- `E32` unsure_hidden (irrelevant)
+- `E34` unsure_hidden (irrelevant)
 - `E06+E07` missed_merge
 
 Per-email detail: `predictions.csv`.

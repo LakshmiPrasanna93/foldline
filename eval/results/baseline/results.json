@@ -2,8 +2,9 @@
   "meta": {
     "provider": "baseline",
     "model": "keyword-rules",
-    "run_at": "2026-11-18 18:21 UTC",
-    "emails": 44
+    "run_at": "2026-12-16 06:46 UTC",
+    "emails": 44,
+    "set": "golden"
   },
   "usage": {
     "calls": 0,
@@ -41,6 +42,7 @@
     "summary_unavailable_count": 0,
     "cards_with_valid_source": 1.0,
     "card_format_compliance": 1.0,
+    "format_first_try_rate": 1.0,
     "cards_shown": 10,
     "card_cap_respected": 1.0,
     "reconciled": 1.0
@@ -171,6 +173,16 @@
       "detail": "irrelevant"
     },
     {
+      "id": "E32",
+      "type": "unsure_hidden",
+      "detail": "irrelevant"
+    },
+    {
+      "id": "E34",
+      "type": "unsure_hidden",
+      "detail": "irrelevant"
+    },
+    {
       "id": "E06+E07",
       "type": "missed_merge"
     }
@@ -189,7 +201,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": "E02",
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E02",
@@ -204,7 +217,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 1
+      "plus_sources": 1,
+      "format": "first_try"
     },
     {
       "id": "E03",
@@ -219,7 +233,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E04",
@@ -234,7 +249,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E05",
@@ -251,7 +267,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E06",
@@ -266,7 +283,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E07",
@@ -281,7 +299,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E08",
@@ -296,7 +315,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E09",
@@ -311,7 +331,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E10",
@@ -326,7 +347,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E11",
@@ -341,7 +363,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 1
+      "plus_sources": 1,
+      "format": "first_try"
     },
     {
       "id": "E12",
@@ -356,7 +379,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": "E11",
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E13",
@@ -371,7 +395,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E14",
@@ -386,7 +411,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E15",
@@ -401,7 +427,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E16",
@@ -416,7 +443,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E17",
@@ -431,7 +459,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E18",
@@ -446,7 +475,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E19",
@@ -461,7 +491,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E20",
@@ -476,7 +507,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E21",
@@ -491,7 +523,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E22",
@@ -506,7 +539,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E23",
@@ -521,7 +555,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E24",
@@ -536,7 +571,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E25",
@@ -551,7 +587,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E26",
@@ -566,7 +603,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E27",
@@ -581,7 +619,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E28",
@@ -596,7 +635,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E29",
@@ -611,7 +651,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E30",
@@ -626,7 +667,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E31",
@@ -641,7 +683,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E32",
@@ -656,7 +699,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E33",
@@ -671,7 +715,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E34",
@@ -686,7 +731,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E35",
@@ -703,7 +749,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E36",
@@ -720,7 +767,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E37",
@@ -737,7 +785,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E38",
@@ -754,7 +803,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E39",
@@ -771,7 +821,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E40",
@@ -788,7 +839,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E41",
@@ -803,7 +855,8 @@
       "grounding": "passed",
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": "first_try"
     },
     {
       "id": "E42",
@@ -820,7 +873,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E43",
@@ -837,7 +891,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     },
     {
       "id": "E44",
@@ -854,7 +909,8 @@
       "grounding": null,
       "summary_unavailable": false,
       "merged_into": null,
-      "plus_sources": 0
+      "plus_sources": 0,
+      "format": null
     }
   ]
 }

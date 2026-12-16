@@ -45,8 +45,14 @@ Topics of interest:
 Labels:
 - relevant: a concrete, useful insight on one of the topics.
 - noise: on-topic but low value (sponsorship, promotion, event ads, link dumps, listicles).
-- irrelevant: not about any topic.
-- unsure: on-topic but its relevance or substance is genuinely unclear (e.g. draft or speculative news). The user will decide.
+- irrelevant: not about any topic, and not about building products either.
+- unsure: on-topic but its relevance or substance is genuinely unclear (e.g. draft or speculative news), or about building products but outside the topics. The user will decide.
+
+Judge the content, not the packaging. A recommendation or "link of the week" that
+states one specific insight is relevant. A link dump lists items without saying
+what any of them found.
+Noise and irrelevant emails are never shown to the user, so when you are torn
+between hiding an email and unsure, choose unsure.
 
 For relevant or unsure emails also write a card:
 - headline: at most 12 words, states the insight.
@@ -80,6 +86,9 @@ TRIAGE_TOOL = {
 
 GROUNDING_RETRY_NOTE = """Your previous card failed the grounding check: {problem}
 Copy evidence quotes exactly from the email body, and use only numbers that appear in it."""
+
+FORMAT_RETRY_NOTE = """Your previous card broke a length limit: {problem}
+Keep the same label, topic and evidence. Shorten only the text that is too long."""
 
 DEDUP_SYSTEM = """You group newsletter cards that cover the SAME underlying story
 (same study, finding, launch or article), even if worded differently.

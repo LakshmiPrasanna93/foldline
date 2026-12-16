@@ -196,3 +196,44 @@ def test_openai_compat_forces_tool_and_maps_null_back():
 def test_openai_compat_runs_full_golden_set_end_to_end():
     run = run_pipeline(NO_GOLD, PROFILE, OpenAICompatProvider(PROFILE, "groq", client=StubOpenAI(happy_script)))
     assert sum(run["counts"].values()) == len(NO_GOLD)
+
+
+# ---------- length limits are enforced in code
+
+class _Cards:
+    """Returns a too-long card first, then whatever `second` says."""
+
+    def __init__(self, second):
+        self.second, self.kinds = second, []
+
+    def triage(self, email, feedback=None, kind="grounding"):
+        self.kinds.append(kind)
+        return self.second
+
+
+LONG = {"label": "relevant", "headline": "one two three four five six seven eight nine ten eleven twelve thirteen",
+        "why_it_matters": "short", "evidence": ["Agreement with human raters rose from 71% to 86%"]}
+
+
+def test_long_card_is_shortened_by_one_retry():
+    from foldline_eval.pipeline import enforce_limits
+    p = _Cards({**LONG, "headline": "A shorter headline"})
+    card, how = enforce_limits(LONG, BY_ID["E01"], p)
+    assert (card["headline"], how, p.kinds) == ("A shorter headline", "retried", ["format"])
+
+
+def test_long_card_is_trimmed_when_the_retry_fails_or_changes_the_label():
+    from foldline_eval.pipeline import enforce_limits, format_problem
+    for second in (LONG, {**LONG, "label": "noise", "headline": "ok"}):
+        card, how = enforce_limits(LONG, BY_ID["E01"], _Cards(second))
+        assert how == "trimmed" and card["label"] == "relevant" and format_problem(card) is None
+
+
+def test_holdout_shares_no_emails_with_the_golden_set():
+    import json
+    from pathlib import Path
+    data = Path(__file__).resolve().parents[1] / "data"
+    sets = [[json.loads(l) for l in (data / f).read_text().splitlines() if l.strip()]
+            for f in ("golden_emails.jsonl", "holdout_emails.jsonl")]
+    for key in ("id", "subject", "body"):
+        assert not {e[key] for e in sets[0]} & {e[key] for e in sets[1]}
