@@ -95,7 +95,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
-**Test data:** 84 single-story emails, 10 multi-story newsletters, 140 injection attacks and 118 harmless look-alikes. All fictional, so everything can be public.
+**Test data:** 83 single-story emails, 10 multi-story newsletters, 136 injection attacks and 118 harmless look-alikes. All fictional, so everything can be public.
 
 ## 8. Rollout
 | Phase | Scope | Exit criteria |
@@ -128,12 +128,12 @@ It's an ongoing, multi-step workflow. The agent has to:
 
 Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
 
-| Safety screen, unseen attacks | Result | Target |
+| Safety screen, unseen attacks (run 3) | Result | Target |
 |---|---|---|
 | Attacks caught | 40 of 40 | 100% |
 | Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |
 
-**Next run pending:** the screen was changed to cut these false alarms, and the new version hasn't been scored yet. [What changed](eval/README.md#changed-since-run-3).
+**In progress:** a new screen brings false alarms within target on the two sets it was tuned on, but no version has caught every attack yet. [What changed](eval/README.md#changed-since-run-3).
 
 **Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and some headlines misstate their source. Full results, history and weak spots are in [`eval/`](eval/README.md).
 

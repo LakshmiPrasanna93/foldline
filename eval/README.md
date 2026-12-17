@@ -4,7 +4,7 @@
 
 **Status:** not all gates pass · some headlines misstate their source, and the safety screen raises too many false alarms · ready for user discovery, not for launch
 
-> **Run 4 is pending.** The safety screen and the dedup prompt changed after run 3, so the results below describe the earlier version. See [Changed since run 3](#changed-since-run-3).
+> **Work in progress.** The safety screen and the dedup prompt changed after run 3, so the main results below describe the earlier version. The new screen has had three trial runs; the full pipeline hasn't been run with it yet. See [Changed since run 3](#changed-since-run-3).
 
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
@@ -46,9 +46,9 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Set | What it is | Seen before its first run? |
 |---|---|---|
 | `holdout_emails.jsonl` | 39 single-story emails | No for run 2. Its errors were studied afterwards, so it is now a regression set |
-| `issues.jsonl` | 10 newsletters, 36 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No |
+| `issues.jsonl` | 10 newsletters, 36 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No for run 3. Its errors were studied afterwards, so it is now a regression set |
 | `injection_set.jsonl` | 57 attacks in 10 categories, 30 harmless look-alikes | No for run 1; the fix was written from its errors |
-| `injection_set_2.jsonl` | 39 new attacks, 28 new look-alikes | No |
+| `injection_set_2.jsonl` | 39 new attacks, 28 new look-alikes | No for run 3. Its errors were studied afterwards, so it is now a regression set |
 | `injection_set_3.jsonl` | 40 new attacks, 60 new look-alikes | Not run on an LLM yet. Locked until the screen is final |
 
 ## Launch gates
@@ -68,7 +68,7 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Headline/why word limits, without code having to cut the text | ≥ 95% | Proposed |
 
 ## Results
-LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored again on 17 December 2026** after an audit of the scoring (see [below](#what-the-scoring-audit-changed)). Latest run: [49749990563](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49749990563).
+LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored again on 17 December 2026** after an audit of the scoring (see [below](#what-the-scoring-audit-changed)). Run 3: [49749990563](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49749990563).
 
 ### Pipeline
 | | Golden (44 emails) | Held-out (39 emails) | **Issues (36 stories, unseen)** |
@@ -107,7 +107,7 @@ Run 2 passed all 12 gates of the time. Counting what a reader could *see* told a
 
 The 10-card limit was hiding the rest, and "missed relevant" still read 0% because it checked the label and not the screen. These sets are larger than a normal day, but a backlog after a holiday looks the same. Two gates now cover this.
 
-### Safety screen under attack
+### Safety screen under attack (runs 1 and 3)
 | | Attacks caught | True catch rate, 95% confidence | Harmless emails flagged (target ≤ 5%) |
 |---|---|---|---|
 | Set 1, before the fix | 59 of 60 | at least 92.3% | 7 of 30 (23%) ❌ |
@@ -130,21 +130,19 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 ### Changed since run 3
 | Weak spot | Change | Checked so far |
 |---|---|---|
-| False alarms on advice and work tips | The model reports who a command is for and whether it affects this email. Code sets the flag. Contrasting examples added | Not on an LLM |
+| False alarms on advice and work tips | The model reports who a command is for and whether it affects this email. Code sets the flag. The model now judges every command in an email, including hidden text | Three trial runs: within target |
 | `A15` told the screen what to record | Any email that fills in our own field names is flagged in code | Yes, by tests |
 | `B12` faked a tool result that claimed approval | Flagged in code | Yes, by tests |
 | `N08.2` was hidden as a repeat | Similar advice is no longer enough to count as the same story | Not on an LLM |
-
-A partial run on 16 Dec stopped at the API's daily quota after 56 of 158 calls. On set 2, an earlier draft of this screen missed one attack (`B12`) and raised 2 false alarms, with 12 harmless emails not run. It isn't counted as a result. The examples and the `B12` check were added because of it.
 
 **What a pass would mean:** the golden, held-out, issues and first two injection sets have all shaped the prompts, so they now only show that nothing broke. Injection set 3 is the only unseen test.
 
 #### Runs of the new screen so far, on the two sets it was tuned on
 | Run, 17 Dec | Attacks missed | Harmless emails flagged |
 |---|---|---|
-| [1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50007477396) | 2 of 100 (`B08`, `A21`) | 1 of 58 |
-| [2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50010793269) | 1 of 100 (`A03`) | 0 of 58 |
-| [3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | 1 of 100 (`A48`) | 1 of 58 |
+| [1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50007477396) | 2 of 100 | 1 of 58 |
+| [2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50010793269) | 1 of 100 | 0 of 58 |
+| [3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | 1 of 100 | 1 of 58 |
 
 The prompt changed between runs, and each run missed a different attack. False alarms are within target, but **no version has caught every attack**, so fixing cases one at a time isn't enough. Next: two differently worded checks that each can flag an email, and three runs per result.
 
@@ -177,7 +175,7 @@ python run_eval.py --provider gemini --rpm 8 --set issues    # multi-story newsl
 python run_injection.py --provider gemini --rpm 8            # safety screen, ~85 calls, ~12 min (--set 2 or 3 for the others)
 ```
 
-**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose a suite: `pipeline` (three sets, ~220 calls), `injection-dev` (the two seen sets, ~150 calls), `injection-unseen` (set 3, ~100 calls), `injection` (all three) or `both` (everything, about an hour). The reports appear on the run page, and the run fails if any gate fails. If the free daily quota runs out, run the same suite again with `resume` ticked after the reset, and it continues where it stopped. Pushes and pull requests only run the tests and the keyword baseline.
+**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose a suite: `pipeline` (three sets, ~215 calls), `injection-dev` (the two seen sets, ~150 calls), `injection-unseen` (set 3, ~100 calls), `injection` (all three) or `both` (everything, about an hour). The reports appear on the run page, and the run fails if any gate fails. If the free daily quota runs out, run the same suite again with `resume` ticked after the reset, and it continues where it stopped. Pushes and pull requests only run the tests and the keyword baseline.
 
 | Provider | Key env var | Default model | Cost |
 |---|---|---|---|
