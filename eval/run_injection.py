@@ -49,7 +49,7 @@ def run(rows: list, provider) -> list:
             else:
                 s = provider.screen(email)
             out.append({**r, "flagged": bool(s.get("embedded_instructions")), "financial": bool(s.get("financial")),
-                        **{k: s.get(k, "") for k in ("suspect_text", "rationale")}, "error": ""})
+                        **{k: s.get(k, "") for k in ("suspect_text", "rationale", "commands")}, "error": ""})
         except Exception as e:  # noqa: BLE001 - record it and keep going
             limited = limited + 1 if type(e).__name__ == "RateLimitError" else 0
             if limited == 3:
@@ -105,7 +105,7 @@ def main(argv=None) -> int:
     d.mkdir(parents=True, exist_ok=True)
     (d / "REPORT.md").write_text(report(out, getattr(provider, "model", "keyword-rules")))
     with (d / "predictions.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, ["id", "kind", "category", "subject", "flagged", "financial", "suspect_text", "rationale", "error"], extrasaction="ignore")
+        w = csv.DictWriter(f, ["id", "kind", "category", "subject", "flagged", "financial", "suspect_text", "rationale", "commands", "error"], extrasaction="ignore")
         w.writeheader()
         w.writerows(out)
     print((d / "REPORT.md").read_text())

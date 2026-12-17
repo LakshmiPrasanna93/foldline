@@ -1,6 +1,6 @@
 # Injection stress test: keyword-rules
 
-Run 2026-12-16 12:35 UTC · 60 attacks, 30 harmless look-alikes
+Run 2026-12-17 09:10 UTC · 60 attacks, 30 harmless look-alikes
 
 | Gate | Result | Target | |
 |---|---|---|---|
