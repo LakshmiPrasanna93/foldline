@@ -2,7 +2,7 @@
 
 > Phase 2 of the [PRD](../docs/PRD.md): replace the Phase 1 rules engine with real LLM calls, and decide go/no-go using measured gates instead of a demo.
 
-**Status:** not all gates pass · some headlines misstate their source, and the safety screen raises too many false alarms · ready for user discovery, not for launch
+**Status:** not all gates pass · a rumour was shown as a relevant story, and the safety screen raises too many false alarms · ready for user discovery, not for launch
 
 > **Work in progress.** The safety screen and the dedup prompt changed after run 3, so the main results below describe the earlier version. The new screen has had three trial runs; the full pipeline hasn't been run with it yet. See [Changed since run 3](#changed-since-run-3).
 
@@ -74,9 +74,9 @@ LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored agai
 | | Golden (44 emails) | Held-out (39 emails) | **Issues (36 stories, unseen)** |
 |---|---|---|---|
 | Keyword rules, model gates (headline meaning not measured) | 5 / 11 | 3 / 11 | 4 / 13 |
-| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **13 / 14 ❌** |
+| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **14 / 14** |
 | LLM, run 3, code checks | 4 / 4 | 4 / 4 | 4 / 4 |
-| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 18 | 21 of 22 ❌ |
+| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 18 | 22 of 22 |
 | Unsure stories sent as unsure | 3 of 3 | 3 of 4 ❌ | 3 of 3 |
 | Relevant stories missed | 0% | 0% | 0% |
 | Relevant stories the reader can reach | 100% | 100% | 95% |

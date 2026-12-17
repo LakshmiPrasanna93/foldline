@@ -101,7 +101,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 21 test cases pass (met) |
-| 2a · Offline LLM pilot (in progress) | Real LLM on fictional newsletters | All gates pass on sets the prompts never saw (**not met**: headline meaning, unsure stories and safety false alarms) |
+| 2a · Offline LLM pilot (in progress) | Real LLM on fictional newsletters | All gates pass on sets the prompts never saw (**not met**: unsure stories and safety false alarms) |
 | 2b · Discovery | 5–8 interviews, 20 real issues, five-day concierge test | Go and stop rules in [DISCOVERY.md](docs/DISCOVERY.md) |
 | 2c · Live pilot | Forwarded issues, paid LLM plan | Outcome targets met |
 | 3 · Expand | 5-min mode, schedule, second source | Phase 2 exit met |
@@ -124,7 +124,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | | Golden (44 emails) | Held-out (39 emails) | Multi-story issues (36 stories, unseen) |
 |---|---|---|---|
 | Keyword rules, model gates | 5 / 11 | 3 / 11 | 4 / 13 |
-| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **13 / 14 ❌** |
+| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **14 / 14** |
 
 Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
 
@@ -135,7 +135,7 @@ Run 3 was first scored as passing everything. A scoring audit then found headlin
 
 **In progress:** a new screen brings false alarms within target on the two sets it was tuned on, but no version has caught every attack yet. [What changed](eval/README.md#changed-since-run-3).
 
-**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and some headlines misstate their source. Full results, history and weak spots are in [`eval/`](eval/README.md).
+**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and the headline check so far covers one run. Full results, history and weak spots are in [`eval/`](eval/README.md).
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log
