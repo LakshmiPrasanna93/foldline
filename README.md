@@ -1,7 +1,7 @@
 # Foldline: an AI agent that turns newsletter overload into a 15-minute briefing
 
 > **Role:** Product Manager (problem framing, PRD, agent design, evals, prototype)<br>
-> **Status:** Prototype working · 21/21 test cases pass · LLM pilot passes every pipeline gate on fictional newsletters · user discovery is next<br>
+> **Status:** Prototype working · 21/21 test cases pass · LLM pilot: not all gates pass yet · user discovery is next<br>
 > **Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
 
 **▶ Try it live:** [lakshmiprasanna93.github.io/foldline/prototype](https://lakshmiprasanna93.github.io/foldline/prototype/) (runs in the browser on fictional sample data)
@@ -101,7 +101,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 21 test cases pass (met) |
-| 2a · Offline LLM pilot ✅ | Real LLM on fictional newsletters | Pipeline gates pass on sets the model never saw (met; safety false alarms still open) |
+| 2a · Offline LLM pilot (in progress) | Real LLM on fictional newsletters | All gates pass on sets the prompts never saw (**not met**: headline meaning, unsure stories and safety false alarms) |
 | 2b · Discovery | 5–8 interviews, 20 real issues, five-day concierge test | Go and stop rules in [DISCOVERY.md](docs/DISCOVERY.md) |
 | 2c · Live pilot | Forwarded issues, paid LLM plan | Outcome targets met |
 | 3 · Expand | 5-min mode, schedule, second source | Phase 2 exit met |
@@ -115,6 +115,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 ## 10. What I'd do next
 - Run the [discovery plan](docs/DISCOVERY.md): is the problem real, and is trust a reason to switch?
 - Test on 20 real issues labelled by two PMs.
+- Check headline meaning on every run, not only quotes.
 - Cut false alarms in the safety screen, using real newsletters.
 - Add a 5-minute mode and scheduled runs.
 - Add "Not new", "Restore" and "Wrong summary" feedback.
@@ -122,8 +123,10 @@ It's an ongoing, multi-step workflow. The agent has to:
 ## LLM pilot results
 | | Golden (44 emails) | Held-out (40 emails) | Multi-story issues (37 stories, unseen) |
 |---|---|---|---|
-| Keyword rules | 9 / 14 gates | 7 / 14 | 7 / 16 |
-| **LLM** | **14 / 14** | **14 / 14** | **16 / 16** |
+| Keyword rules, model gates | 5 / 11 | 3 / 11 | 4 / 13 |
+| **LLM, run 3, model gates** | **12 / 12** | **10 / 12 ❌** | **13 / 14 ❌** |
+
+Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
 
 | Safety screen, unseen attacks | Result | Target |
 |---|---|---|
@@ -132,7 +135,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 
 **Next run pending:** the screen was changed to cut these false alarms, and the new version hasn't been scored yet. [What changed](eval/README.md#changed-since-run-3).
 
-**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, and the false alarms are still above target. Full results, history and weak spots are in [`eval/`](eval/README.md).
+**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and 3 of 62 headlines misstate their source. Full results, history and weak spots are in [`eval/`](eval/README.md).
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log

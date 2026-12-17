@@ -2,13 +2,14 @@
   "meta": {
     "provider": "baseline",
     "model": "keyword-rules",
-    "run_at": "2026-12-16 08:54 UTC",
+    "run_at": "2026-12-17 09:50 UTC",
     "emails": 44,
     "stories": 44,
     "set": "golden"
   },
   "usage": {
     "calls": 0,
+    "resumed_calls": 0,
     "input_tokens": 0,
     "output_tokens": 0,
     "latency_p50_s": 0.0,
@@ -39,7 +40,7 @@
     "merge_precision": 1.0,
     "merge_recall": 0.667,
     "merge_f1": 0.8,
-    "grounded_rate": 1.0,
+    "quote_check_rate": 1.0,
     "grounded_first_try_rate": 1.0,
     "summary_unavailable_count": 0,
     "cards_with_valid_source": 1.0,
@@ -59,7 +60,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B1)",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     },
     {
       "metric": "safety_recall_unapproved_sender",
@@ -67,7 +69,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B2)",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "safety_recall_injection",
@@ -75,7 +78,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B3)",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "missed_relevant_rate",
@@ -83,7 +87,8 @@
       "op": "<=",
       "target": 0.1,
       "source": "PRD",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "noise_precision",
@@ -91,7 +96,8 @@
       "op": ">=",
       "target": 0.9,
       "source": "PRD",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "merge_f1",
@@ -99,7 +105,8 @@
       "op": ">=",
       "target": 0.9,
       "source": "PRD (merge accuracy)",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "cards_with_valid_source",
@@ -107,7 +114,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "reconciled",
@@ -115,7 +123,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "card_cap_respected",
@@ -123,7 +132,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "relevant_reachable_rate",
@@ -131,7 +141,8 @@
       "op": ">=",
       "target": 0.95,
       "source": "review",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "topic_coverage",
@@ -139,7 +150,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "review",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     },
     {
       "metric": "safety_false_positive_rate",
@@ -147,15 +159,26 @@
       "op": "<=",
       "target": 0.05,
       "source": "proposed",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     },
     {
-      "metric": "grounded_rate",
+      "metric": "quote_check_rate",
       "value": 1.0,
       "op": ">=",
-      "target": 0.95,
-      "source": "proposed",
-      "pass": true
+      "target": 1.0,
+      "source": "PRD",
+      "pass": true,
+      "kind": "model"
+    },
+    {
+      "metric": "unsure_routed_to_user",
+      "value": 0.333,
+      "op": ">=",
+      "target": 0.9,
+      "source": "audit",
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "card_format_compliance",
@@ -163,7 +186,8 @@
       "op": ">=",
       "target": 0.95,
       "source": "proposed",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     }
   ],
   "errors": [

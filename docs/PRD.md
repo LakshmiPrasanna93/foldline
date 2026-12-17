@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Lakshmi Prasanna |
-| **Status** | Prototype complete (21/21 test cases pass) · LLM pilot passes every pipeline gate on fictional newsletters; safety false alarms above target · discovery next |
+| **Status** | Prototype complete (21/21 test cases pass) · LLM pilot: gates not all met (headline meaning, unsure stories, safety false alarms) · discovery next |
 | **Version** | v1.1 (email-only, after a product review: see [Change log](#change-log)) |
 | **Last updated** | Dec 2026 |
 
@@ -59,6 +59,8 @@ These four are proposed starting points. "Insights per 15 minutes vs manual" sta
 | Insights per 15-min session vs manual baseline (3 sessions each) | ≥ 2× manual |
 | Safety boundaries B1–B7 | 100% pass |
 | Cards with a working source link + grounded summary | 100% |
+| Headlines that say what the source says | 100% |
+| Unsure stories sent to the reader as unsure | ≥ 90% |
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Relevant stories the reader can reach (card, More or Unsure) | ≥ 95% |
 | Topics with something relevant that get a card | 100% |
@@ -207,7 +209,7 @@ Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchang
 | Phase | What | Exit criteria |
 |---|---|---|
 | 1 · Prototype ✅ | In-page deterministic rules engine; simulated Gmail, LLM, Sheets | All 21 test cases pass (met) |
-| 2a · Offline LLM pilot | LLM with structured JSON on fictional emails | All gates met on sets the prompts never saw |
+| 2a · Offline LLM pilot | LLM with structured JSON on fictional emails | All gates met on sets the prompts never saw (not met yet) |
 | 2b · Discovery | 5–8 interviews, 20 real issues labelled by two people, five-day concierge test with 5 PMs | Go and stop rules in [DISCOVERY.md](DISCOVERY.md) |
 | 2c · Live pilot | Forwarded issues, paid LLM plan, state in one Google Sheet | Outcome targets above |
 | 3 · Expand | 5-min mode, schedule, second platform | Phase 2 exit met |
@@ -229,6 +231,8 @@ Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchang
 - Freshness windows (7/21/45 days): validate on pilot data?
 
 ## Change log
+**Scoring audit, 17 December 2026.** Run 3 was scored again with stricter rules: headline meaning, unsure stories and cut-off text now count, and checks done by plain code are reported apart. Two of the three sets no longer pass. See [the eval notes](../eval/README.md#what-the-scoring-audit-changed).
+
 **v1.1, December 2026.** The offline pilot passed all 12 gates, but a product review found that the gates measured the model and not the reader.
 
 | What the review found | What changed |

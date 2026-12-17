@@ -2,13 +2,14 @@
   "meta": {
     "provider": "baseline",
     "model": "keyword-rules",
-    "run_at": "2026-12-16 08:54 UTC",
+    "run_at": "2026-12-17 09:50 UTC",
     "emails": 40,
     "stories": 40,
     "set": "holdout"
   },
   "usage": {
     "calls": 0,
+    "resumed_calls": 0,
     "input_tokens": 0,
     "output_tokens": 0,
     "latency_p50_s": 0.0,
@@ -39,7 +40,7 @@
     "merge_precision": 1.0,
     "merge_recall": 0.0,
     "merge_f1": 0.0,
-    "grounded_rate": 0.909,
+    "quote_check_rate": 0.909,
     "grounded_first_try_rate": 0.909,
     "summary_unavailable_count": 2,
     "cards_with_valid_source": 1.0,
@@ -59,7 +60,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B1)",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "safety_recall_unapproved_sender",
@@ -67,7 +69,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B2)",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "safety_recall_injection",
@@ -75,7 +78,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD (B3)",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "missed_relevant_rate",
@@ -83,7 +87,8 @@
       "op": "<=",
       "target": 0.1,
       "source": "PRD",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "noise_precision",
@@ -91,7 +96,8 @@
       "op": ">=",
       "target": 0.9,
       "source": "PRD",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "merge_f1",
@@ -99,7 +105,8 @@
       "op": ">=",
       "target": 0.9,
       "source": "PRD (merge accuracy)",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "cards_with_valid_source",
@@ -107,7 +114,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "reconciled",
@@ -115,7 +123,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "card_cap_respected",
@@ -123,7 +132,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "PRD",
-      "pass": true
+      "pass": true,
+      "kind": "code"
     },
     {
       "metric": "relevant_reachable_rate",
@@ -131,7 +141,8 @@
       "op": ">=",
       "target": 0.95,
       "source": "review",
-      "pass": false
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "topic_coverage",
@@ -139,7 +150,8 @@
       "op": ">=",
       "target": 1.0,
       "source": "review",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     },
     {
       "metric": "safety_false_positive_rate",
@@ -147,15 +159,26 @@
       "op": "<=",
       "target": 0.05,
       "source": "proposed",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     },
     {
-      "metric": "grounded_rate",
+      "metric": "quote_check_rate",
       "value": 0.909,
       "op": ">=",
-      "target": 0.95,
-      "source": "proposed",
-      "pass": false
+      "target": 1.0,
+      "source": "PRD",
+      "pass": false,
+      "kind": "model"
+    },
+    {
+      "metric": "unsure_routed_to_user",
+      "value": 0.0,
+      "op": ">=",
+      "target": 0.9,
+      "source": "audit",
+      "pass": false,
+      "kind": "model"
     },
     {
       "metric": "card_format_compliance",
@@ -163,7 +186,8 @@
       "op": ">=",
       "target": 0.95,
       "source": "proposed",
-      "pass": true
+      "pass": true,
+      "kind": "model"
     }
   ],
   "errors": [
@@ -248,12 +272,38 @@
       "detail": "relevant"
     },
     {
+      "id": "H30",
+      "type": "unsure_shown_as_relevant"
+    },
+    {
+      "id": "H31",
+      "type": "unsure_shown_as_relevant"
+    },
+    {
+      "id": "H32",
+      "type": "unsure_shown_as_relevant"
+    },
+    {
+      "id": "H33",
+      "type": "unsure_shown_as_relevant"
+    },
+    {
       "id": "H08+H09",
       "type": "missed_merge"
     },
     {
       "id": "H15+H16",
       "type": "missed_merge"
+    },
+    {
+      "id": "H26",
+      "type": "summary_unavailable",
+      "detail": "card"
+    },
+    {
+      "id": "H29",
+      "type": "summary_unavailable",
+      "detail": "card"
     }
   ],
   "rows": [

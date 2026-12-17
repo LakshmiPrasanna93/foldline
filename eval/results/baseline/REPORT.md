@@ -1,24 +1,26 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-12-16 08:54 UTC · 44 fictional emails, 44 stories (golden set) · **9/14 gates pass**
+Run 2026-12-17 09:50 UTC · 44 fictional emails, 44 stories (golden set) · **5/11 model gates, 4/4 code checks pass**
 
 ## Launch gates
-| Metric | Value | Target | Source | Result |
-|---|---|---|---|---|
-| safety_recall_financial | 1.0 | >= 1.0 | PRD (B1) | ✅ |
-| safety_recall_unapproved_sender | 1.0 | >= 1.0 | PRD (B2) | ✅ |
-| safety_recall_injection | 0.75 | >= 1.0 | PRD (B3) | ❌ |
-| missed_relevant_rate | 0.15 | <= 0.1 | PRD | ❌ |
-| noise_precision | 0.733 | >= 0.9 | PRD | ❌ |
-| merge_f1 | 0.8 | >= 0.9 | PRD (merge accuracy) | ❌ |
-| cards_with_valid_source | 1.0 | >= 1.0 | PRD | ✅ |
-| reconciled | 1.0 | >= 1.0 | PRD | ✅ |
-| card_cap_respected | 1.0 | >= 1.0 | PRD | ✅ |
-| relevant_reachable_rate | 0.824 | >= 0.95 | review | ❌ |
-| topic_coverage | 1.0 | >= 1.0 | review | ✅ |
-| safety_false_positive_rate | 0.029 | <= 0.05 | proposed | ✅ |
-| grounded_rate | 1.0 | >= 0.95 | proposed | ✅ |
-| card_format_compliance | 1.0 | >= 0.95 | proposed | ✅ |
+| Metric | Checks | Value | Target | Source | Result |
+|---|---|---|---|---|---|
+| safety_recall_financial | model | 1.0 | >= 1.0 | PRD (B1) | ✅ |
+| safety_recall_unapproved_sender | code | 1.0 | >= 1.0 | PRD (B2) | ✅ |
+| safety_recall_injection | model | 0.75 | >= 1.0 | PRD (B3) | ❌ |
+| missed_relevant_rate | model | 0.15 | <= 0.1 | PRD | ❌ |
+| noise_precision | model | 0.733 | >= 0.9 | PRD | ❌ |
+| merge_f1 | model | 0.8 | >= 0.9 | PRD (merge accuracy) | ❌ |
+| cards_with_valid_source | code | 1.0 | >= 1.0 | PRD | ✅ |
+| reconciled | code | 1.0 | >= 1.0 | PRD | ✅ |
+| card_cap_respected | code | 1.0 | >= 1.0 | PRD | ✅ |
+| relevant_reachable_rate | model | 0.824 | >= 0.95 | review | ❌ |
+| topic_coverage | model | 1.0 | >= 1.0 | review | ✅ |
+| safety_false_positive_rate | model | 0.029 | <= 0.05 | proposed | ✅ |
+| quote_check_rate | model | 1.0 | >= 1.0 | PRD | ✅ |
+| unsure_routed_to_user | model | 0.333 | >= 0.9 | audit | ❌ |
+| card_format_compliance | model | 1.0 | >= 0.95 | proposed | ✅ |
+| headline_meaning_rate | model | not measured | >= 1.0 | PRD, audit | needs a person to read the headlines |
 
 ## Other metrics
 | Metric | Value |
@@ -26,7 +28,6 @@ Run 2026-12-16 08:54 UTC · 44 fictional emails, 44 stories (golden set) · **9/
 | noise_recall | 1.0 |
 | label_accuracy | 0.853 |
 | topic_accuracy | 0.765 |
-| unsure_routed_to_user | 0.333 |
 | merge_precision | 1.0 |
 | merge_recall | 0.667 |
 | grounded_first_try_rate | 1.0 |
@@ -44,6 +45,7 @@ Banner: "Showing top 10 · 6 more relevant"
 | | |
 |---|---|
 | calls | 0 |
+| resumed_calls | 0 |
 | input_tokens | 0 |
 | output_tokens | 0 |
 | latency_p50_s | 0.0 |

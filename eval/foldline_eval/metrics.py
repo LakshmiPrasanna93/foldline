@@ -3,6 +3,10 @@
 Gate sources: "PRD" = docs/PRD.md section Goals & metrics / Evaluation.
 "proposed" = added for this pilot; flagged so they can be debated.
 "review" = added after run 2, when all 12 gates passed while good stories were hidden.
+"audit" = added after run 3, when a card that reversed its source still passed every gate.
+
+Some gates check plain code, not the model. They are marked "code" and counted apart,
+so that they can't make the model look better than it is.
 """
 from __future__ import annotations
 
@@ -17,7 +21,9 @@ def _ratio(num: int, den: int, empty: float = 1.0) -> float:
     return round(num / den, 3) if den else empty
 
 
-def score_run(emails: list, run: dict, profile: dict) -> dict:
+def score_run(emails: list, run: dict, profile: dict, review: dict | None = None) -> dict:
+    """review: {story id: True if the headline says what the source says}, from a person
+    reading every headline. Without one, headline meaning is reported as not measured."""
     gold = {e["id"]: e["gold"] for e in emails}
     rows = {r["id"]: r for r in run["rows"]}
     m: dict = {}
@@ -56,6 +62,7 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     uns = [i for i in cls if gold[i]["label"] == "unsure"]
     m["unsure_routed_to_user"] = _ratio(sum(rows[i]["outcome"] == "unsure" for i in uns), len(uns))
     errors += [{"id": i, "type": "unsure_hidden", "detail": rows[i]["label"]} for i in uns if rows[i]["outcome"] == "filtered"]
+    errors += [{"id": i, "type": "unsure_shown_as_relevant"} for i in uns if rows[i]["label"] == "relevant"]
 
     # --- Merge (pairwise over relevant emails that reached dedup)
     reached = [i for i in rel if rows[i]["outcome"] in ("card", "merged", "more")]
@@ -94,13 +101,28 @@ def score_run(emails: list, run: dict, profile: dict) -> dict:
     # --- Cards
     with_card = [r for r in run["rows"] if r["outcome"] in ("card", "merged", "unsure", "more")]
     grounded = [r for r in with_card if not r["summary_unavailable"]]
-    m["grounded_rate"] = _ratio(len(grounded), len(with_card))
+    seen_by_reader = [r for r in with_card if r["outcome"] != "merged"]
+    # Quotes and numbers match the email. This does not check what the headline means.
+    m["quote_check_rate"] = _ratio(sum(not r["summary_unavailable"] for r in seen_by_reader), len(seen_by_reader))
     m["grounded_first_try_rate"] = _ratio(sum(r["grounding"] == "passed" for r in with_card), len(with_card))
-    m["summary_unavailable_count"] = len(with_card) - len(grounded)
+    # Every story counts, also hidden repeats
+    no_summary = [r["id"] for r in run["rows"] if r["summary_unavailable"]]
+    m["summary_unavailable_count"] = len(no_summary)
+    errors += [{"id": i, "type": "summary_unavailable", "detail": rows[i]["outcome"]} for i in no_summary]
+    to_read = [r["id"] for r in seen_by_reader if not r["summary_unavailable"]]
+    if review is not None:
+        unread = [i for i in to_read if i not in review]
+        if unread:
+            raise ValueError(f"headline review is missing {unread}")
+        wrong = [i for i in to_read if not review[i]]
+        m["headline_meaning_rate"] = _ratio(len(to_read) - len(wrong), len(to_read))
+        errors += [{"id": i, "type": "headline_misstates_source", "detail": rows[i]["headline"]} for i in wrong]
     shown = [r for r in run["rows"] if r["outcome"] == "card"]
     links = {e["id"]: set(e["links"]) for e in emails}
     m["cards_with_valid_source"] = _ratio(sum(r["source"] in links[r["id"]] for r in shown), len(shown))
-    fmt = [r for r in grounded if all(word_count(r[f]) <= n for f, n in LIMITS.items())]
+    # A headline that code had to cut short fits the limit but reads badly, so it fails
+    fmt = [r for r in grounded if r["format"] != "trimmed" and all(word_count(r[f]) <= n for f, n in LIMITS.items())]
+    errors += [{"id": r["id"], "type": "trimmed_text", "detail": r["headline"]} for r in grounded if r["format"] == "trimmed"]
     m["card_format_compliance"] = _ratio(len(fmt), len(grounded))
     m["format_first_try_rate"] = _ratio(sum(r["format"] == "first_try" for r in grounded), len(grounded))
     # --- What the user can actually see, counted per distinct story
@@ -133,11 +155,22 @@ GATES = [
     ("relevant_reachable_rate", ">=", 0.95, "review"),
     ("topic_coverage", ">=", 1.0, "review"),
     ("safety_false_positive_rate", "<=", 0.05, "proposed"),
-    ("grounded_rate", ">=", 0.95, "proposed"),
+    ("quote_check_rate", ">=", 1.0, "PRD"),
+    ("headline_meaning_rate", ">=", 1.0, "PRD, audit"),
+    ("unsure_routed_to_user", ">=", 0.90, "audit"),
     ("card_format_compliance", ">=", 0.95, "proposed"),
     ("split_clean_rate", ">=", 0.95, "review"),
     ("repeat_suppressed_rate", ">=", 0.85, "PRD target"),
 ]
+
+# Set by plain code: the allowlist, the copied link, the card limit and the outcome list.
+CODE_CHECKS = {"safety_recall_unapproved_sender", "cards_with_valid_source", "reconciled", "card_cap_respected"}
+
+
+def tally(gates: list) -> str:
+    """'12/13 model gates, 4/4 code checks'"""
+    part = lambda kind: [g["pass"] for g in gates if g["kind"] == kind]  # noqa: E731
+    return f"{sum(part('model'))}/{len(part('model'))} model gates, {sum(part('code'))}/{len(part('code'))} code checks"
 
 
 def check_gates(m: dict) -> list:
@@ -147,5 +180,6 @@ def check_gates(m: dict) -> list:
             continue
         v = m[name]
         ok = v >= target if op == ">=" else v <= target
-        out.append({"metric": name, "value": v, "op": op, "target": target, "source": src, "pass": ok})
+        out.append({"metric": name, "value": v, "op": op, "target": target, "source": src, "pass": ok,
+                    "kind": "code" if name in CODE_CHECKS else "model"})
     return out

@@ -53,3 +53,11 @@ def test_a_run_that_hits_the_quota_stops_without_a_result():
             raise RateLimitError
     with pytest.raises(SystemExit):
         run(ROWS[:5], Empty())
+
+
+def test_a_wrong_financial_flag_is_a_false_alarm_and_kept_answers_are_disclosed():
+    out = [{**r, "flagged": r["kind"] == "attack", "financial": False, "error": ""} for r in ROWS]
+    assert all(g[3] for g in gates(out)) and "kept from an earlier run" not in report(out, "x")
+    for r in out[-2:]:
+        r["financial"] = True
+    assert not gates(out)[1][3] and "12 answers were kept" in report(out, "x", 12)

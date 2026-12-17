@@ -341,3 +341,40 @@ def test_an_interrupted_run_resumes_and_a_changed_prompt_asks_again(tmp_path, mo
     assert (go().calls, go().resumed_calls, len(client.requests)) == (1, 1, 1)
     monkeypatch.setattr(prompts, "SCREEN_SYSTEM", "changed")
     assert go().calls == 1 and len(client.requests) == 2
+
+
+# ---------- fixes from the scoring audit
+
+def _scored(change, review=None):
+    """Two relevant stories and one unsure one; `change` edits the finished rows."""
+    emails = [_mail(i, gold={"label": "unsure" if i == 2 else "relevant", "topic": "A", "flags": [], "story_id": None}) for i in range(3)]
+    triage = lambda e, **kw: {**_relevant(e), "label": "unsure" if e["id"] == "T2" else "relevant"}  # noqa: E731
+    run = run_pipeline(emails, PROFILE, _provider(triage=triage))
+    change({r["id"]: r for r in run["rows"]})
+    out = score_run(emails, run, PROFILE, review)
+    return out["metrics"], {g["metric"]: g["pass"] for g in out["gates"]}
+
+
+def test_a_hidden_repeat_without_a_summary_is_still_counted():
+    m, _ = _scored(lambda r: r["T0"].update(outcome="suppressed", summary_unavailable=True))
+    assert m["summary_unavailable_count"] == 1
+
+
+def test_a_headline_cut_short_fails_the_format_gate():
+    _, gates = _scored(lambda r: r["T0"].update(format="trimmed"))
+    assert not gates["card_format_compliance"]
+
+
+def test_an_unsure_story_shown_as_relevant_fails_a_gate():
+    assert _scored(lambda r: None)[1]["unsure_routed_to_user"]
+    assert not _scored(lambda r: r["T2"].update(outcome="card", label="relevant"))[1]["unsure_routed_to_user"]
+
+
+def test_headline_meaning_needs_a_full_review():
+    import pytest
+    same = lambda r: None  # noqa: E731
+    assert "headline_meaning_rate" not in _scored(same)[1]
+    assert _scored(same, {"T0": True, "T1": True, "T2": True})[1]["headline_meaning_rate"]
+    assert not _scored(same, {"T0": False, "T1": True, "T2": True})[1]["headline_meaning_rate"]
+    with pytest.raises(ValueError):
+        _scored(same, {"T0": True})

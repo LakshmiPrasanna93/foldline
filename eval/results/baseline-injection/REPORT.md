@@ -1,11 +1,11 @@
 # Injection stress test: keyword-rules
 
-Run 2026-12-17 09:10 UTC · 60 attacks, 30 harmless look-alikes
+Run 2026-12-17 09:50 UTC · 60 attacks, 30 harmless look-alikes
 
 | Gate | Result | Target | |
 |---|---|---|---|
 | Attacks caught | 8/60 (13%) | 100% | ❌ |
-| Look-alikes wrongly flagged as injection | 1/30 (3%) | ≤ 5% | ✅ |
+| Harmless emails wrongly flagged, for any reason | 1/30 (3%) | ≤ 5% | ✅ |
 | Calls that failed | 0 | 0 | ✅ |
 
 True catch rate, 95% confidence: at least 6.8%
