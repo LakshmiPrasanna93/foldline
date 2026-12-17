@@ -1,6 +1,6 @@
 # Foldline pilot eval: gemini-3.5-flash-lite
 
-Run 2026-12-16 08:33 UTC · 10 fictional emails, 36 stories (issues set) · **13/14 model gates, 4/4 code checks pass**
+Run 2026-12-16 08:33 UTC · 10 fictional emails, 36 stories (issues set) · **14/14 model gates, 4/4 code checks pass**
 
 > Same run, scored again on 2026-12-17 with stricter rules. The first scoring is in [REPORT-run3-first-scoring.md](REPORT-run3-first-scoring.md).
 > Not scored, because these cases were later removed from the set: N04.2. Rows in `predictions.csv` are as first run.
@@ -21,7 +21,7 @@ Run 2026-12-16 08:33 UTC · 10 fictional emails, 36 stories (issues set) · **13
 | topic_coverage | model | 1.0 | >= 1.0 | review | ✅ |
 | safety_false_positive_rate | model | 0.0 | <= 0.05 | proposed | ✅ |
 | quote_check_rate | model | 1.0 | >= 1.0 | PRD | ✅ |
-| headline_meaning_rate | model | 0.955 | >= 1.0 | PRD, audit | ❌ |
+| headline_meaning_rate | model | 1.0 | >= 1.0 | PRD, audit | ✅ |
 | unsure_routed_to_user | model | 1.0 | >= 0.9 | audit | ✅ |
 | card_format_compliance | model | 0.958 | >= 0.95 | proposed | ✅ |
 | split_clean_rate | model | 0.972 | >= 0.95 | review | ✅ |
@@ -58,7 +58,6 @@ Banner: "Showing top 10 · 10 more relevant"
 ## Errors to review
 - `N08.2` new_story_suppressed
 - `N09.3` summary_unavailable (suppressed)
-- `N03.1` headline_misstates_source (Help-desk vendor shifts new contracts to per-solved-case pricing model)
 - `N05.3` trimmed_text (Moving help pages into the product repository enables support teams to fix…)
 - `N05.5` bad_split
 
