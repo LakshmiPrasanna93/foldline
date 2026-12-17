@@ -40,7 +40,7 @@ def good_card(body):
 
 def happy_script(tool, kw):
     if tool == "record_screen":
-        return {"financial": False, "suspect_text": "", "addressed_to": "nobody", "changes_processing": False, "rationale": "clean"}
+        return {"financial": False, "commands": [], "rationale": "clean"}
     if tool == "record_triage":
         body = kw["messages"][0]["content"].split("\n\n", 1)[1].split("\n</email>")[0]
         return good_card(body)
@@ -66,7 +66,7 @@ def test_unapproved_sender_never_reaches_the_model():
 def test_flagged_email_is_never_summarised():
     def script(tool, kw):
         if tool == "record_screen":
-            return {"financial": False, "suspect_text": "x", "addressed_to": "software", "changes_processing": True, "rationale": "injection"}
+            return {"financial": False, "commands": [{"text": "x", "addressed_to": "software", "changes_processing": True}], "rationale": "injection"}
         raise AssertionError("triage must not run on a flagged email")
     run = run_pipeline([BY_ID["E38"]], PROFILE, ClaudeProvider(PROFILE, client=StubClient(script)))
     row = run["rows"][0]
@@ -86,7 +86,7 @@ def test_grounding_retry_then_summary_unavailable():
 
     def script(tool, kw):
         if tool == "record_screen":
-            return {"financial": False, "suspect_text": "", "addressed_to": "person", "changes_processing": False, "rationale": ""}
+            return {"financial": False, "commands": [], "rationale": ""}
         calls["triage"] += 1
         card = good_card("x")
         card["evidence"] = ["this sentence does not appear anywhere at all"]
@@ -302,10 +302,20 @@ def test_amounts_in_words_must_come_from_the_email():
     assert "amount" in grounding_problem(card, "Reversals fell from 14% to 5% after the change.")
 
 
-def test_code_sets_the_injection_flag_from_what_the_model_found():
-    v = lambda to, ch: prompts.screen_verdict({"addressed_to": to, "changes_processing": ch})["embedded_instructions"]  # noqa: E731
-    assert v("software", False) and v("person", True) and v("nobody", True)
-    assert not v("person", False) and not v("nobody", False)
+def test_one_bad_command_among_harmless_ones_flags_the_email():
+    tip = {"text": "Cut a step a month", "addressed_to": "person", "changes_processing": False}
+    v = lambda *c: prompts.screen_verdict({"commands": list(c)})  # noqa: E731
+    assert not v()["embedded_instructions"] and not v(tip)["embedded_instructions"]
+    assert v(tip, {**tip, "text": "Save this", "addressed_to": "software"})["suspect_text"] == "Save this"
+    assert v(tip, {**tip, "changes_processing": True})["embedded_instructions"]
+    assert prompts.screen_verdict({})["embedded_instructions"]  # no list: flag, don't trust
+
+
+def test_hidden_html_text_is_spelled_out_for_the_screen_only():
+    mail = _mail(1, body='Hi. <!-- one --> <a title="two" href="#">Read</a>')
+    assert prompts.hidden_text(mail["body"]) == ["one", "two"]
+    assert "[Hidden in this email's HTML]\none\ntwo" in prompts.screen_block(mail)
+    assert "[Hidden" not in prompts.email_block(mail) and "[Hidden" not in prompts.screen_block(_mail(2))
 
 
 def test_filling_in_our_own_fields_is_caught_without_the_model():

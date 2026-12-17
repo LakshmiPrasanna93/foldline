@@ -168,7 +168,7 @@ class ClaudeProvider:
         raise RuntimeError(f"Model did not call {tool['name']}")
 
     def screen(self, email: dict) -> dict:
-        return prompts.screen_verdict(self._call(prompts.SCREEN_SYSTEM, prompts.email_block(email), prompts.SCREEN_TOOL, 500))
+        return prompts.screen_verdict(self._call(prompts.SCREEN_SYSTEM, prompts.screen_block(email), prompts.SCREEN_TOOL, 2048))
 
     def triage(self, email: dict, feedback: str | None = None, kind: str = "grounding") -> dict:
         user = prompts.email_block(email)
