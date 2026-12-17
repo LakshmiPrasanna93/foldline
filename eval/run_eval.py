@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from foldline_eval.metrics import score_run  # noqa: E402
+from foldline_eval.metrics import score_run, tally  # noqa: E402
 from foldline_eval.pipeline import run_pipeline  # noqa: E402
 from foldline_eval.providers import PRESETS, make_provider  # noqa: E402
 
@@ -103,9 +103,8 @@ def main(argv=None) -> int:
     write_predictions(out_dir / "predictions.csv", emails, run["rows"])
     (out_dir / "REPORT.md").write_text(render_report(result))
 
-    passed = sum(g["pass"] for g in scored["gates"])
-    print(f"{meta['model']}: {passed}/{len(scored['gates'])} gates pass -> {out_dir / 'REPORT.md'}")
-    return 1 if a.strict and passed < len(scored["gates"]) else 0
+    print(f"{meta['model']}: {tally(scored['gates'])} pass -> {out_dir / 'REPORT.md'}")
+    return 1 if a.strict and not all(g["pass"] for g in scored["gates"]) else 0
 
 
 def write_predictions(path: Path, emails: list, rows: list):
@@ -113,28 +112,29 @@ def write_predictions(path: Path, emails: list, rows: list):
     with path.open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["id", "subject", "gold_label", "gold_flags", "gold_story", "outcome", "format", "pred_label",
-                    "pred_flags", "pred_topic", "score", "headline", "grounding", "merged_into"])
+                    "pred_flags", "pred_topic", "score", "headline", "grounding", "merged_into", "why_it_matters", "source"])
         for r in rows:
             g = gold[r["id"]]["gold"]
             w.writerow([r["id"], gold[r["id"]]["subject"], g["label"], "|".join(g["flags"]), g["story_id"],
                         r["outcome"], r["format"], r["label"], "|".join(r["flags"]), r["topic"], r["score"], r["headline"],
-                        r["grounding"], r["merged_into"]])
+                        r["grounding"], r["merged_into"], r["why_it_matters"], r.get("source")])
 
 
 def render_report(res: dict) -> str:
     meta, gates, m = res["meta"], res["gates"], res["metrics"]
-    passed = sum(g["pass"] for g in gates)
     lines = [
         f"# Foldline pilot eval: {meta['model']}",
         "",
-        f"Run {meta['run_at']} · {meta['emails']} fictional emails, {meta['stories']} stories ({meta['set']} set) · **{passed}/{len(gates)} gates pass**",
+        f"Run {meta['run_at']} · {meta['emails']} fictional emails, {meta['stories']} stories ({meta['set']} set) · **{tally(gates)} pass**",
         "",
         "## Launch gates",
-        "| Metric | Value | Target | Source | Result |",
-        "|---|---|---|---|---|",
+        "| Metric | Checks | Value | Target | Source | Result |",
+        "|---|---|---|---|---|---|",
     ]
     for g in gates:
-        lines.append(f"| {g['metric']} | {g['value']} | {g['op']} {g['target']} | {g['source']} | {'✅' if g['pass'] else '❌'} |")
+        lines.append(f"| {g['metric']} | {g['kind']} | {g['value']} | {g['op']} {g['target']} | {g['source']} | {'✅' if g['pass'] else '❌'} |")
+    if "headline_meaning_rate" not in m:
+        lines.append("| headline_meaning_rate | model | not measured | >= 1.0 | PRD, audit | needs a person to read the headlines |")
     lines += ["", "## Other metrics", "| Metric | Value |", "|---|---|"]
     gated = {g["metric"] for g in gates}
     lines += [f"| {k} | {v} |" for k, v in m.items() if k not in gated]
