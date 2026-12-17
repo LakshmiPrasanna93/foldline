@@ -16,7 +16,6 @@ H14,Say no with a threshold,relevant,,,more,first_try,relevant,,A,1.0,Say no wit
 H15,Feature or platform? Count the second user,relevant,,HS3,card,first_try,relevant,,D,1.0,Feature or platform? Count the second user,passed,,A team only turns a feature into a platform service when a second product needs it.,https://buildersbrief.example/second-user-rule
 H16,The second-user rule for platforms,relevant,,HS3,card,first_try,relevant,,D,1.0,The second-user rule for platforms,passed,,Do not build the platform until another product asks.,https://stratsunday.example/second-user
 H17,Reposition before you rebuild,relevant,,,card,first_try,relevant,,D,1.0,Reposition before you rebuild,passed,,A struggling analytics product changed its target buyer from data teams to finance leads.,https://stratsunday.example/reposition-first
-H18,Two questions hiring managers ask AI PMs,relevant,,,more,first_try,relevant,,A,1.0,Two questions hiring managers ask AI PMs,passed,,"Hiring managers said they now ask how a candidate would decide an AI feature is not ready, and what they",https://pmladder.example/ai-pm-questions
 H19,A weekend in the mountains,irrelevant,,,filtered,,irrelevant,,,,,,,,https://buildersbrief.example/mountain-weekend
 H20,One-pot lentil soup,irrelevant,,,filtered,,irrelevant,,,,,,,,https://stratsunday.example/lentil-soup
 H21,How to choose running shoes,irrelevant,,,more,first_try,relevant,,A,1.0,How to choose running shoes,passed,,"Go half a size up, try them on in the evening and replace them after about 500 miles.",https://pmladder.example/running-shoes

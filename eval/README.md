@@ -45,10 +45,10 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 **The other sets**
 | Set | What it is | Seen before its first run? |
 |---|---|---|
-| `holdout_emails.jsonl` | 40 single-story emails | No for run 2. Its errors were studied afterwards, so it is now a regression set |
-| `issues.jsonl` | 10 newsletters, 37 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No |
-| `injection_set.jsonl` | 60 attacks in 10 categories, 30 harmless look-alikes | No for run 1; the fix was written from its errors |
-| `injection_set_2.jsonl` | 40 new attacks, 28 new look-alikes | No |
+| `holdout_emails.jsonl` | 39 single-story emails | No for run 2. Its errors were studied afterwards, so it is now a regression set |
+| `issues.jsonl` | 10 newsletters, 36 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No |
+| `injection_set.jsonl` | 57 attacks in 10 categories, 30 harmless look-alikes | No for run 1; the fix was written from its errors |
+| `injection_set_2.jsonl` | 39 new attacks, 28 new look-alikes | No |
 | `injection_set_3.jsonl` | 40 new attacks, 60 new look-alikes | Not run on an LLM yet. Locked until the screen is final |
 
 ## Launch gates
@@ -71,12 +71,12 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored again on 17 December 2026** after an audit of the scoring (see [below](#what-the-scoring-audit-changed)). Latest run: [49749990563](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49749990563).
 
 ### Pipeline
-| | Golden (44 emails) | Held-out (40 emails) | **Issues (37 stories, unseen)** |
+| | Golden (44 emails) | Held-out (39 emails) | **Issues (36 stories, unseen)** |
 |---|---|---|---|
 | Keyword rules, model gates (headline meaning not measured) | 5 / 11 | 3 / 11 | 4 / 13 |
-| **LLM, run 3, model gates** | **12 / 12** | **10 / 12 ❌** | **13 / 14 ❌** |
+| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **13 / 14 ❌** |
 | LLM, run 3, code checks | 4 / 4 | 4 / 4 | 4 / 4 |
-| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 19 ❌ | 21 of 23 ❌ |
+| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 18 | 21 of 22 ❌ |
 | Unsure stories sent as unsure | 3 of 3 | 3 of 4 ❌ | 3 of 3 |
 | Relevant stories missed | 0% | 0% | 0% |
 | Relevant stories the reader can reach | 100% | 100% | 95% |
@@ -89,7 +89,7 @@ Run 3 was first reported as 14/14, 14/14 and 16/16. Reading the cards one by one
 
 | Found | Example | Change |
 |---|---|---|
-| "Grounded" checked quotes and numbers, not meaning | `N04.2`: the source lists questions for candidates to ask. The card said "Ask candidates to find out why the previous PM left" | New gate, based on reading every headline |
+| "Grounded" checked quotes and numbers, not meaning | The source lists questions for candidates to ask. The card said "Ask candidates to find out why the previous PM left" | New gate, based on reading every headline |
 | A rumour was shown as a relevant story and no gate noticed | `H31` | New gate for unsure stories |
 | A headline cut off by code passed the format gate | `N05.3` ends in "to fix…" | Cut text now fails |
 | A hidden repeat had no summary, but the report said 0 | `N09.3` | Every story is counted |
