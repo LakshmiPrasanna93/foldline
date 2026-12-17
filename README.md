@@ -126,7 +126,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Keyword rules, model gates | 5 / 11 | 3 / 11 | 4 / 13 |
 | **LLM, run 3, model gates** | **12 / 12** | **10 / 12 ❌** | **13 / 14 ❌** |
 
-Run 3 was first scored as passing everything. I then read the cards one by one and found headlines that misstated their source, including one that reversed it, so I made the scoring stricter and [scored the same run again](eval/README.md#what-the-scoring-audit-changed).
+Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
 
 | Safety screen, unseen attacks | Result | Target |
 |---|---|---|
