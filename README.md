@@ -95,7 +95,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 | Missed-relevant rate (golden set) | ≤ 10% |
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
-**Test data:** 84 single-story emails, 10 multi-story newsletters, 100 injection attacks and 58 harmless look-alikes. All fictional, so everything can be public.
+**Test data:** 83 single-story emails, 10 multi-story newsletters, 96 injection attacks and 58 harmless look-alikes. All fictional, so everything can be public.
 
 ## 8. Rollout
 | Phase | Scope | Exit criteria |
@@ -128,7 +128,7 @@ It's an ongoing, multi-step workflow. The agent has to:
 
 Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
 
-| Safety screen, unseen attacks | Result | Target |
+| Safety screen, unseen attacks (run 3) | Result | Target |
 |---|---|---|
 | Attacks caught | 40 of 40 | 100% |
 | Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |

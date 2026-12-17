@@ -184,7 +184,7 @@ These four are proposed starting points. "Insights per 15 minutes vs manual" sta
 | Gmail access | None in the first test: readers forward issues. Google requires a [security assessment](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) when an app handles restricted Gmail data through a server; personal use is exempt |
 
 ## Evaluation
-- **Golden set:** 44 fictional emails in the pilot (`eval/data/golden_emails.jsonl`). The original plan was 42: 31 fictional + 11 real newsletters.
+- **LLM pilot sets:** 83 single-story emails, 10 multi-story newsletters and the injection sets, all fictional. See [the eval notes](../eval/README.md).
 - **Fictional inputs:** approved senders T1–T3, unapproved T9; 20 emails run 1, 10 run 2, R5 for the card-limit test.
 
 **Expected sample runs**

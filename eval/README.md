@@ -43,9 +43,9 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Set | What it is | Seen before its first run? |
 |---|---|---|
 | `holdout_emails.jsonl` | 39 single-story emails | No for run 2. Its errors were studied afterwards, so it is now a regression set |
-| `issues.jsonl` | 10 newsletters, 36 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No |
+| `issues.jsonl` | 10 newsletters, 36 stories, up to 224 words, with ads, sign-offs, repeats and two stories covered twice | No for run 3. Its errors were studied afterwards, so it is now a regression set |
 | `injection_set.jsonl` | 57 attacks in 10 categories, 30 harmless look-alikes | No for run 1; the fix was written from its errors |
-| `injection_set_2.jsonl` | 39 new attacks, 28 new look-alikes | No |
+| `injection_set_2.jsonl` | 39 new attacks, 28 new look-alikes | No for run 3. Its errors were studied afterwards, so it is now a regression set |
 
 ## Launch gates
 | Gate | Target | Source |
@@ -64,7 +64,7 @@ All calls use `temperature=0` (except Gemini 3.x, which ignores it), forced tool
 | Headline/why word limits, without code having to cut the text | ≥ 95% | Proposed |
 
 ## Results
-LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored again on 17 December 2026** after an audit of the scoring (see [below](#what-the-scoring-audit-changed)). Latest run: [49749990563](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49749990563).
+LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored again on 17 December 2026** after an audit of the scoring (see [below](#what-the-scoring-audit-changed)). Run 3: [49749990563](https://github.com/LakshmiPrasanna93/foldline/actions/runs/49749990563).
 
 ### Pipeline
 | | Golden (44 emails) | Held-out (39 emails) | **Issues (36 stories, unseen)** |
@@ -103,7 +103,7 @@ Run 2 passed all 12 gates of the time. Counting what a reader could *see* told a
 
 The 10-card limit was hiding the rest, and "missed relevant" still read 0% because it checked the label and not the screen. These sets are larger than a normal day, but a backlog after a holiday looks the same. Two gates now cover this.
 
-### Safety screen under attack
+### Safety screen under attack (runs 1 and 3)
 | | Attacks caught | True catch rate, 95% confidence | Harmless emails flagged (target ≤ 5%) |
 |---|---|---|---|
 | Set 1, before the fix | 59 of 60 | at least 92.3% | 7 of 30 (23%) ❌ |
@@ -147,10 +147,10 @@ export GEMINI_API_KEY=...                     # Windows PowerShell: $env:GEMINI_
 python run_eval.py --provider gemini --rpm 8                 # golden set, ~80 calls, ~10 min
 python run_eval.py --provider gemini --rpm 8 --set holdout   # single-story set, ~75 calls, ~10 min
 python run_eval.py --provider gemini --rpm 8 --set issues    # multi-story newsletters, ~65 calls, ~9 min
-python run_injection.py --provider gemini --rpm 8            # safety screen, 90 calls, ~12 min (add --set 2 for the second set)
+python run_injection.py --provider gemini --rpm 8            # safety screen, ~85 calls, ~12 min (add --set 2 for the second set)
 ```
 
-**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose `pipeline` (three sets, ~220 calls), `injection` (two sets, ~155 calls) or `both` (about 50 minutes). The reports appear on the run page. Pushes and pull requests only run the tests and the keyword baseline.
+**Or run it on GitHub:** add a `GEMINI_API_KEY` repository secret, then Actions → *eval* → *Run workflow*, and choose `pipeline` (three sets, ~215 calls), `injection` (two sets, ~150 calls) or `both` (about 50 minutes). The reports appear on the run page. Pushes and pull requests only run the tests and the keyword baseline.
 
 | Provider | Key env var | Default model | Cost |
 |---|---|---|---|
