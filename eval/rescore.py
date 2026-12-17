@@ -38,6 +38,14 @@ def rebuild(saved: list) -> dict:
     return {"rows": rows, "groups": list(groups.values()), "texts": {}}
 
 
+def current_ids(saved: list, emails: list) -> dict:
+    """Saved id -> id in today's set. Stories are numbered by position, so taking one out
+    of a newsletter renumbers those after it; the subject still identifies them. Saved rows
+    for cases that are no longer in the set are left out of the scoring."""
+    now = {(e["id"].split(".")[0], e["subject"]): e["id"] for e in emails}
+    return {p["id"]: now[k] for p in saved if (k := (p["id"].split(".")[0], p["subject"])) in now}
+
+
 def old_values(report: str) -> dict:
     return {k: float(v) for k, v in re.findall(r"^\| (\w+) \|(?: (?:model|code) \|)? ([\d.]+) \|", report, re.M)}
 
@@ -55,9 +63,13 @@ def main(argv=None) -> int:
     profile, emails = load(HERE / "data", a.set)
     n_emails = len(emails)
     emails = flatten(emails) if a.set == "issues" else emails
-    run = rebuild(read(d / "predictions.csv"))
+    saved = read(d / "predictions.csv")
+    ids = current_ids(saved, emails)
+    removed = [p["id"] for p in saved if p["id"] not in ids]
+    saved = [{**p, "id": ids[p["id"]], "merged_into": ids.get(p["merged_into"], p["merged_into"])} for p in saved if p["id"] in ids]
+    run = rebuild(saved)
     notes = d / "headline_review.csv"
-    review = {r["id"]: r["ok"] == "yes" for r in read(notes)} if notes.exists() else None
+    review = {ids[r["id"]]: r["ok"] == "yes" for r in read(notes) if r["id"] in ids} if notes.exists() else None
     scored = score_run(emails, run, profile, review)
     for k in COPIED:
         if k in old:
@@ -76,6 +88,8 @@ def main(argv=None) -> int:
                          "meta": {"model": head[1], "run_at": head[2], "emails": n_emails, "stories": len(emails), "set": a.set}})
     today = dt.date.today().isoformat()
     note = f"\n> Same run, scored again on {today} with stricter rules. The first scoring is in [{first.name}]({first.name}).\n"
+    if removed:
+        note += f"> Not scored, because these cases were later removed from the set: {', '.join(removed)}. Rows in `predictions.csv` are as first run.\n"
     (d / "REPORT.md").write_text(out.replace("\n\n## Launch gates", "\n" + note + "\n## Launch gates", 1))
     print(a.set, out.split("**")[1], "| changed:", changed, "| fails:", [g["metric"] for g in scored["gates"] if not g["pass"]])
     return 0

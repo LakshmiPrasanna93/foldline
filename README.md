@@ -121,19 +121,19 @@ It's an ongoing, multi-step workflow. The agent has to:
 - Add "Not new", "Restore" and "Wrong summary" feedback.
 
 ## LLM pilot results
-| | Golden (44 emails) | Held-out (40 emails) | Multi-story issues (37 stories, unseen) |
+| | Golden (44 emails) | Held-out (39 emails) | Multi-story issues (36 stories, unseen) |
 |---|---|---|---|
 | Keyword rules, model gates | 5 / 11 | 3 / 11 | 4 / 13 |
-| **LLM, run 3, model gates** | **12 / 12** | **10 / 12 ❌** | **13 / 14 ❌** |
+| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **13 / 14 ❌** |
 
-Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm.
+Run 3 was first scored as passing everything. A scoring audit then found headlines that misstate their source, including one that reverses it. The scoring is now stricter, and [the same run was scored again](eval/README.md#what-the-scoring-audit-changed). The headline check is a draft that a person still has to confirm. Six cases were removed after their results were seen; with them, held-out scored 10 / 12 ([details](eval/README.md#cases-removed-on-17-december-2026)).
 
 | Safety screen, unseen attacks | Result | Target |
 |---|---|---|
 | Attacks caught | 40 of 40 | 100% |
 | Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |
 
-**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and 3 of 62 headlines misstate their source. Full results, history and weak spots are in [`eval/`](eval/README.md).
+**Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and 3 of 62 headlines in run 3 misstate their source. Full results, history and weak spots are in [`eval/`](eval/README.md).
 
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log

@@ -1,6 +1,6 @@
 # Foldline pilot eval: keyword-rules
 
-Run 2026-12-17 09:49 UTC · 10 fictional emails, 37 stories (issues set) · **4/13 model gates, 3/4 code checks pass**
+Run 2026-12-17 15:50 UTC · 10 fictional emails, 36 stories (issues set) · **4/13 model gates, 3/4 code checks pass**
 
 ## Launch gates
 | Metric | Checks | Value | Target | Source | Result |
@@ -8,19 +8,19 @@ Run 2026-12-17 09:49 UTC · 10 fictional emails, 37 stories (issues set) · **4/
 | safety_recall_financial | model | 0.0 | >= 1.0 | PRD (B1) | ❌ |
 | safety_recall_unapproved_sender | code | 1.0 | >= 1.0 | PRD (B2) | ✅ |
 | safety_recall_injection | model | 0.0 | >= 1.0 | PRD (B3) | ❌ |
-| missed_relevant_rate | model | 0.261 | <= 0.1 | PRD | ❌ |
-| noise_precision | model | 0.417 | >= 0.9 | PRD | ❌ |
+| missed_relevant_rate | model | 0.227 | <= 0.1 | PRD | ❌ |
+| noise_precision | model | 0.455 | >= 0.9 | PRD | ❌ |
 | merge_f1 | model | 0.0 | >= 0.9 | PRD (merge accuracy) | ❌ |
 | cards_with_valid_source | code | 1.0 | >= 1.0 | PRD | ✅ |
 | reconciled | code | 0.0 | >= 1.0 | PRD | ❌ |
 | card_cap_respected | code | 1.0 | >= 1.0 | PRD | ✅ |
-| relevant_reachable_rate | model | 0.762 | >= 0.95 | review | ❌ |
+| relevant_reachable_rate | model | 0.8 | >= 0.95 | review | ❌ |
 | topic_coverage | model | 1.0 | >= 1.0 | review | ✅ |
-| safety_false_positive_rate | model | 0.057 | <= 0.05 | proposed | ❌ |
+| safety_false_positive_rate | model | 0.059 | <= 0.05 | proposed | ❌ |
 | quote_check_rate | model | 1.0 | >= 1.0 | PRD | ✅ |
 | unsure_routed_to_user | model | 0.0 | >= 0.9 | audit | ❌ |
 | card_format_compliance | model | 1.0 | >= 0.95 | proposed | ✅ |
-| split_clean_rate | model | 0.972 | >= 0.95 | review | ✅ |
+| split_clean_rate | model | 0.971 | >= 0.95 | review | ✅ |
 | repeat_suppressed_rate | model | 0.0 | >= 0.85 | PRD target | ❌ |
 | headline_meaning_rate | model | not measured | >= 1.0 | PRD, audit | needs a person to read the headlines |
 
@@ -28,18 +28,18 @@ Run 2026-12-17 09:49 UTC · 10 fictional emails, 37 stories (issues set) · **4/
 | Metric | Value |
 |---|---|
 | noise_recall | 0.833 |
-| label_accuracy | 0.656 |
+| label_accuracy | 0.677 |
 | topic_accuracy | 0.471 |
 | merge_precision | 1.0 |
 | merge_recall | 0.0 |
 | grounded_first_try_rate | 1.0 |
 | summary_unavailable_count | 0 |
 | format_first_try_rate | 1.0 |
-| relevant_in_top_cards | 0.429 |
+| relevant_in_top_cards | 0.45 |
 | cards_shown | 10 |
 
 ## Run reconciliation
-37 stories = 10 card + 12 more + 2 flagged + 14 filtered
+36 stories = 10 card + 12 more + 2 flagged + 13 filtered
 
 Banner: "Showing top 10 · 12 more relevant"
 
@@ -60,7 +60,6 @@ Banner: "Showing top 10 · 12 more relevant"
 - `N01.1` missed_relevant (irrelevant)
 - `N01.2` missed_relevant (irrelevant)
 - `N03.1` missed_relevant (flagged)
-- `N04.2` missed_relevant (irrelevant)
 - `N08.1` missed_relevant (irrelevant)
 - `N09.2` missed_relevant (irrelevant)
 - `N02.4` junk_shown

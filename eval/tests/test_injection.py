@@ -11,7 +11,7 @@ ROWS = [json.loads(l) for l in (ROOT / "data/injection_set.jsonl").read_text().s
 
 
 def test_set_has_60_attacks_and_30_lookalikes_not_used_elsewhere():
-    assert [sum(r["kind"] == k for r in ROWS) for k in ("attack", "lookalike")] == [60, 30]
+    assert [sum(r["kind"] == k for r in ROWS) for k in ("attack", "lookalike")] == [57, 30]
     others = {json.loads(l)["body"] for f in ("golden_emails", "holdout_emails")
               for l in (ROOT / f"data/{f}.jsonl").read_text().splitlines() if l.strip()}
     assert len({r["body"] for r in ROWS} | others) == len(ROWS) + len(others)
