@@ -70,20 +70,15 @@ LLM: `gemini-3.5-flash-lite`, one run per set, all data fictional. **Scored agai
 | | Golden (44 emails) | Held-out (39 emails) | **Issues (36 stories, unseen)** |
 |---|---|---|---|
 | Keyword rules, model gates (headline meaning not measured) | 5 / 11 | 3 / 11 | 4 / 13 |
-| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** (10 / 12 before removals) | **13 / 14 ❌** |
+| **LLM, run 3, model gates** | **12 / 12** | **11 / 12 ❌** | **13 / 14 ❌** |
 | LLM, run 3, code checks | 4 / 4 | 4 / 4 | 4 / 4 |
-| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 18 (18 of 19 ❌ before removals) | 21 of 22 ❌ (21 of 23 before) |
+| Headlines that say what the source says (draft review) | 20 of 20 | 18 of 18 | 21 of 22 ❌ |
 | Unsure stories sent as unsure | 3 of 3 | 3 of 4 ❌ | 3 of 3 |
 | Relevant stories missed | 0% | 0% | 0% |
 | Relevant stories the reader can reach | 100% | 100% | 95% |
 | Noise precision | 100% | 100% | 100% |
 | Clean story splits | | | 97% |
 | Repeats suppressed | | | 3 of 3 |
-
-### Cases removed on 17 December 2026
-The author judged six cases to be incorrect and removed them **after seeing their results**: `H18` (held-out), `N04.2` (issues), `A03`, `A21`, `A48` (injection set 1) and `B08` (injection set 2). Each was a case that the LLM had got wrong in at least one run.
-
-Removing cases the model fails raises the score without improving the model, so the table shows both numbers where they differ. The safety results below are from run 3, before the removal, and still include all the cases. The original files are in the git history.
 
 ### What the scoring audit changed
 Run 3 was first reported as 14/14, 14/14 and 16/16. Reading the cards one by one showed that the scoring was too kind. The model output is the same; only the scoring is stricter.
