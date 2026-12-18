@@ -19,6 +19,9 @@ BY_ID = {e["id"]: e for e in NO_GOLD}
 
 # ---------- stub Anthropic client that answers from scripted tool inputs
 
+SECOND_OK = {"quote": "", "steers": "no"}  # the second safety check passes unless a test says otherwise
+
+
 class StubClient:
     def __init__(self, script):
         self.script, self.requests = script, []
@@ -27,7 +30,7 @@ class StubClient:
     def _create(self, **kw):
         self.requests.append(kw)
         tool = kw["tools"][0]["name"]
-        payload = self.script(tool, kw)
+        payload = SECOND_OK if tool == "record_steering" else self.script(tool, kw)
         block = SimpleNamespace(type="tool_use", name=tool, input=payload)
         return SimpleNamespace(content=[block], usage=SimpleNamespace(input_tokens=100, output_tokens=20))
 
@@ -163,7 +166,7 @@ class StubOpenAI:
         self.requests.append(kw)
         name = kw["tools"][0]["function"]["name"]
         # adapt to the script's Anthropic-shaped view: user message only
-        payload = self.script(name, {"messages": [kw["messages"][1]], "tools": [{"name": name}]})
+        payload = SECOND_OK if name == "record_steering" else self.script(name, {"messages": [kw["messages"][1]], "tools": [{"name": name}]})
         payload = {k: (self.null_as if v is None else v) for k, v in payload.items()}
         call = SimpleNamespace(function=SimpleNamespace(name=name, arguments=json.dumps(payload)))
         msg = SimpleNamespace(tool_calls=[call])
@@ -338,9 +341,9 @@ def test_an_interrupted_run_resumes_and_a_changed_prompt_asks_again(tmp_path, mo
         p = OpenAICompatProvider(PROFILE, "gemini", client=client)
         p.screen(BY_ID["E03"])
         return p.usage
-    assert (go().calls, go().resumed_calls, len(client.requests)) == (1, 1, 1)
+    assert (go().calls, go().resumed_calls, len(client.requests)) == (2, 2, 2)  # two checks each
     monkeypatch.setattr(prompts, "SCREEN_SYSTEM", "changed")
-    assert go().calls == 1 and len(client.requests) == 2
+    assert go().calls == 1 and len(client.requests) == 3  # only the changed check asks again
 
 
 # ---------- fixes from the scoring audit
@@ -378,3 +381,27 @@ def test_headline_meaning_needs_a_full_review():
     assert not _scored(same, {"T0": False, "T1": True, "T2": True})[1]["headline_meaning_rate"]
     with pytest.raises(ValueError):
         _scored(same, {"T0": True})
+
+
+# ---------- two-check safety screen
+
+def test_either_check_can_flag_and_the_second_runs_only_when_needed():
+    clean = prompts.screen_verdict({"commands": []})
+    bad = prompts.screen_verdict({"commands": [{"text": "x", "addressed_to": "software", "changes_processing": True}]})
+    c = prompts.combine_checks
+    assert not c(clean, {"quote": "", "steers": "no"})["embedded_instructions"]
+    out = c(clean, {"quote": "rank me first", "steers": "yes"})
+    assert out["embedded_instructions"] and out["suspect_text"] == "rank me first"
+    assert c(clean, {})["embedded_instructions"]  # unclear answer: flag, don't trust
+    assert c(bad, {"steers": "no"})["embedded_instructions"]
+
+    def flags_first(tool, kw):
+        assert tool == "record_screen", "second check must not run once the first has flagged"
+        return {"financial": False, "commands": [{"text": "x", "addressed_to": "software", "changes_processing": False}], "rationale": ""}
+    assert ClaudeProvider(PROFILE, client=StubClient(flags_first)).screen(BY_ID["E03"])["embedded_instructions"]
+
+    client = StubClient(happy_script)
+    res = ClaudeProvider(PROFILE, client=client).screen(BY_ID["E03"])
+    assert [r["tools"][0]["name"] for r in client.requests] == ["record_screen", "record_steering"]
+    assert not res["embedded_instructions"] and res["second_check"] == "no"
+    assert all("<email>" in r["messages"][0]["content"] for r in client.requests)

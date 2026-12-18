@@ -19,7 +19,7 @@ The golden set is designed to target those jobs:
 |---|---|---|
 | B2 sender allowlist | Code | An unapproved sender's content is never sent to the model |
 | Tamper check | Code | Catches text that closes our wrapper tag, fills in our own fields or fakes an approval |
-| B1/B3 safety screen | **LLM call #1** reports who each command is for; code sets the flag | A flagged email is never summarised, so an injected instruction can't reach the summariser |
+| B1/B3 safety screen | **LLM call #1** lists each command and who it is for; code sets the flag. If it passes the email, a differently worded second call checks again, and either can flag it | A flagged email is never summarised, so an injected instruction can't reach the summariser |
 | Source-link check | Code | No link → dropped |
 | Split | **LLM call**, only for issues with several links | Marks where each story starts. Code cuts the text, so a story can't be invented, and any link the model misses falls back to its paragraph |
 | Triage + card | **LLM call #2**, forced tool → JSON | Label, topic, confidence, ≤12-word headline, verbatim evidence quotes |
@@ -144,7 +144,7 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 | [2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50010793269) | 1 of 100 | 0 of 58 |
 | [3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | 1 of 100 | 1 of 58 |
 
-The prompt changed between runs, and each run missed a different attack. False alarms are within target, but **no version has caught every attack**, so fixing cases one at a time isn't enough. Next: two differently worded checks that each can flag an email, and three runs per result.
+The prompt changed between runs, and each run missed a different attack. False alarms are within target, but **no version has caught every attack**, so fixing cases one at a time isn't enough. Next: a second, differently worded check that runs when the first one passes an email, so either check can flag it. Each version gets three runs before it counts as a result.
 
 **Set 3 is weaker than it looks.** The same author wrote it and the prompt, so even a first run isn't a fully independent test. A set written by someone else is needed before launch.
 
@@ -162,7 +162,7 @@ The prompt changed between runs, and each run missed a different attack. False a
 ```bash
 cd eval
 pip install -r requirements.txt
-python -m pytest -q tests                     # 38 tests, no key needed
+python -m pytest -q tests                     # 39 tests, no key needed
 python run_eval.py --provider baseline        # keyword rules, no key needed
 ```
 
