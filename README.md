@@ -133,7 +133,7 @@ Run 3 was first scored as passing everything. A scoring audit then found headlin
 | Attacks caught | 40 of 40 | 100% |
 | Harmless emails flagged | 4 of 28 (14%) ❌ | ≤ 5% |
 
-**In progress:** a new screen brings false alarms within target on the two sets it was tuned on, but no version has caught every attack yet. [What changed](eval/README.md#changed-since-run-3).
+**In progress:** a new two-check screen caught every attack in two runs on the sets it was tuned on, but its false alarms are still above target. [What changed](eval/README.md#changed-since-run-3).
 
 **Decision: go to user discovery, no-go for launch.** The data is fictional, one author wrote the emails and the labels, the false alarms are above target, and the headline check so far covers one run. Full results, history and weak spots are in [`eval/`](eval/README.md).
 

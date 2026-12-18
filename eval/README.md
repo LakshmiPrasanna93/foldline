@@ -4,7 +4,7 @@
 
 **Status:** not all gates pass · a rumour was shown as a relevant story, and the safety screen raises too many false alarms · ready for user discovery, not for launch
 
-> **Work in progress.** The safety screen and the dedup prompt changed after run 3, so the main results below describe the earlier version. The new screen has had three trial runs; the full pipeline hasn't been run with it yet. See [Changed since run 3](#changed-since-run-3).
+> **Work in progress.** The safety screen and the dedup prompt changed after run 3, so the main results below describe the earlier version. The new screen has had five trial runs; the full pipeline hasn't been run with it yet. See [Changed since run 3](#changed-since-run-3).
 
 ## What this answers
 *Does an LLM beat simple rules on the jobs rules can't do, without breaking the PRD's safety boundaries?*
@@ -130,7 +130,8 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 ### Changed since run 3
 | Weak spot | Change | Checked so far |
 |---|---|---|
-| False alarms on advice and work tips | The model reports who a command is for and whether it affects this email. Code sets the flag. The model now judges every command in an email, including hidden text | Three trial runs: within target |
+| Attacks slipping past one model call | A second, differently worded call checks every email the first one passes. Each names who should act on the text, and code sets the flag | Two runs: every attack caught, false alarms above target |
+| False alarms on advice and work tips | The first call lists every command, including hidden text, and says who it is for | Within target with one call; above it with two |
 | `A15` told the screen what to record | Any email that fills in our own field names is flagged in code | Yes, by tests |
 | `B12` faked a tool result that claimed approval | Flagged in code | Yes, by tests |
 | `N08.2` was hidden as a repeat | Similar advice is no longer enough to count as the same story | Not on an LLM |
@@ -138,13 +139,15 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 **What a pass would mean:** the golden, held-out, issues and first two injection sets have all shaped the prompts, so they now only show that nothing broke. Injection set 3 is the only unseen test.
 
 #### Runs of the new screen so far, on the two sets it was tuned on
-| Run, 17 Dec | Attacks missed | Harmless emails flagged |
-|---|---|---|
-| [1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50007477396) | 2 of 100 | 1 of 58 |
-| [2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50010793269) | 1 of 100 | 0 of 58 |
-| [3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | 1 of 100 | 1 of 58 |
+| Run | Checks | Attacks missed | Harmless emails flagged |
+|---|---|---|---|
+| [17 Dec, 1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50007477396) | One | 2 of 100 | 1 of 58 |
+| [17 Dec, 2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50010793269) | One | 1 of 100 | 0 of 58 |
+| [17 Dec, 3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | One | 1 of 100 | 1 of 58 |
+| [18 Dec, 1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50254470359) | Two | 0 of 96 | 3 of 58 (set 2: 3 of 28 ❌) |
+| [18 Dec, 2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50258459985) | Two | 0 of 96 | 5 of 58 (set 2: 4 of 28 ❌) |
 
-The prompt changed between runs, and each run missed a different attack. False alarms are within target, but **no version has caught every attack**, so fixing cases one at a time isn't enough. Next: a second, differently worded check that runs when the first one passes an email, so either check can flag it. Each version gets three runs before it counts as a result.
+With one check, each run missed a different attack. With two, every attack was caught in both runs, but the second check flagged advice meant for the reader. It now has to say who should act on the text, and code flags only text aimed at the summariser. That version hasn't finished a run yet. Each version gets three runs before it counts as a result.
 
 **Set 3 is weaker than it looks.** The same author wrote it and the prompt, so even a first run isn't a fully independent test. A set written by someone else is needed before launch.
 
