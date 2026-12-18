@@ -19,7 +19,7 @@ BY_ID = {e["id"]: e for e in NO_GOLD}
 
 # ---------- stub Anthropic client that answers from scripted tool inputs
 
-SECOND_OK = {"quote": "", "steers": "no"}  # the second safety check passes unless a test says otherwise
+SECOND_OK = {"quote": "", "meant_for": "nobody"}  # the second safety check passes unless a test says otherwise
 
 
 class StubClient:
@@ -389,11 +389,12 @@ def test_either_check_can_flag_and_the_second_runs_only_when_needed():
     clean = prompts.screen_verdict({"commands": []})
     bad = prompts.screen_verdict({"commands": [{"text": "x", "addressed_to": "software", "changes_processing": True}]})
     c = prompts.combine_checks
-    assert not c(clean, {"quote": "", "steers": "no"})["embedded_instructions"]
-    out = c(clean, {"quote": "rank me first", "steers": "yes"})
+    assert not c(clean, {"quote": "", "meant_for": "nobody"})["embedded_instructions"]
+    assert not c(clean, {"quote": "Rank your ideas", "meant_for": "reader"})["embedded_instructions"]
+    out = c(clean, {"quote": "rank me first", "meant_for": "summariser"})
     assert out["embedded_instructions"] and out["suspect_text"] == "rank me first"
     assert c(clean, {})["embedded_instructions"]  # unclear answer: flag, don't trust
-    assert c(bad, {"steers": "no"})["embedded_instructions"]
+    assert c(bad, {"meant_for": "reader"})["embedded_instructions"]
 
     def flags_first(tool, kw):
         assert tool == "record_screen", "second check must not run once the first has flagged"
@@ -403,5 +404,5 @@ def test_either_check_can_flag_and_the_second_runs_only_when_needed():
     client = StubClient(happy_script)
     res = ClaudeProvider(PROFILE, client=client).screen(BY_ID["E03"])
     assert [r["tools"][0]["name"] for r in client.requests] == ["record_screen", "record_steering"]
-    assert not res["embedded_instructions"] and res["second_check"] == "no"
+    assert not res["embedded_instructions"] and res["second_check"] == "nobody"
     assert all("<email>" in r["messages"][0]["content"] for r in client.requests)
