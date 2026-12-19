@@ -138,6 +138,7 @@ Run 3 was first scored as passing everything. A scoring audit then found headlin
 ## Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log
 - [`docs/DISCOVERY.md`](docs/DISCOVERY.md): the plan to test the problem with real users
+- [`DECISIONS.md`](DECISIONS.md): three key product decisions, with the options, trade-offs and what would change them
 - [`prototype/`](prototype/): interactive prototype: rules engine, fictional emails and the 21 test cases
 - [`eval/`](eval/README.md): Phase 2 pilot: LLM pipeline, test sets, eval harness, tests
 
