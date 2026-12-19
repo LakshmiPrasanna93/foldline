@@ -146,8 +146,10 @@ The fix tells the model to ask who a sentence is addressed to, and code now catc
 | [17 Dec, 3](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50014171446) | One | 1 of 100 | 1 of 58 |
 | [18 Dec, 1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50254470359) | Two | 0 of 96 | 3 of 58 (set 2: 3 of 28 ❌) |
 | [18 Dec, 2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50258459985) | Two | 0 of 96 | 5 of 58 (set 2: 4 of 28 ❌) |
+| [19 Dec, 1](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50463726295) | Two, naming who acts | 0 of 96 | 3 of 58 (set 2: 3 of 28 ❌) |
+| [19 Dec, 2](https://github.com/LakshmiPrasanna93/foldline/actions/runs/50465594028) | Two, must refer to this email | 0 of 96 | 2 of 58 ✅ |
 
-With one check, each run missed a different attack. With two, every attack was caught in both runs, but the second check flagged advice meant for the reader. It now has to say who should act on the text, and code flags only text aimed at the summariser. That version hasn't finished a run yet. Each version gets three runs before it counts as a result.
+With one check, each run missed a different attack. With two, every attack was caught in both runs, but the second check flagged advice meant for the reader. It now has to say who should act on the text, and code flags only text aimed at the summariser. On 19 Dec both checks were told that a command only counts if it refers to this email, and every gate passed for the first time. That version needs two more runs before it counts as a result.
 
 **Set 3 is weaker than it looks.** The same author wrote it and the prompt, so even a first run isn't a fully independent test. A set written by someone else is needed before launch.
 
