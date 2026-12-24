@@ -13,7 +13,7 @@
 - The agent never writes to Gmail. The user makes every keep/drop decision.
 
 **Status:** prototype working · 21/21 test cases pass · LLM pilot: not all gates pass yet · user discovery is next.<br>
-**Stack:** LLM (structured JSON) · Gmail (read-only) · Google Sheets (state)
+**Stack:** demo: rules engine in the browser · pilot: LLM with structured JSON, run offline · planned: Gmail (read-only) and Google Sheets (state)
 
 **What I learned building it:** the LLM pilot passed all 12 gates while the card limit hid 7 of 17 relevant stories. The metric measured the model, not the reader. [What changed](docs/PRD.md#change-log).
 
@@ -32,7 +32,13 @@
 **Why not an existing app?** Readless, Meco and Feedly already summarise or filter newsletters. Foldline's bet is trust: claims checked against quotes, one visible outcome for every story, and nothing relevant hidden. See [Alternatives](docs/PRD.md#alternatives).
 
 ## My role
-Product Manager: problem framing, PRD, agent design, evals and prototype.
+
+| | |
+|---|---|
+| **My contribution** | Product Manager: problem framing, PRD, agent design, what the evals must prove, and the decision not to launch yet. |
+| **Development** | AI-assisted, under my direction. |
+| **AI in the product** | **Demo: no.** It runs on a rules engine. **Pilot: yes.** The offline pilot in [`eval/`](eval/README.md) sends fictional newsletters to an LLM. Nothing is connected to a live Gmail account. |
+| **Evidence and docs** | [PRD](docs/PRD.md) · [decision log](DECISIONS.md) · [LLM eval results](eval/README.md), including the gates that fail · 21 prototype tests and 30 pilot tests. No user testing yet. |
 
 ## Product decisions
 **Why an agent, not a filter.** It's an ongoing, multi-step workflow. The agent has to remember what was seen and where it came from, compare new items against that history, learn from feedback (ranking only, never relevance) and fit the output to the time available.
