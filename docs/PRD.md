@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Lakshmi Prasanna |
-| **Status** | Prototype complete (21/21 test cases pass) · LLM pilot: gates not all met (unsure stories, safety false alarms) · discovery next |
+| **Status** | Prototype complete (21/21 test cases pass) · LLM pilot: gates not all met (unsure stories, safety false alarms) · personal Gmail pilot running on the owner's laptop · discovery next |
 | **Version** | v1.1 (email-only, after a product review: see [Change log](#change-log)) |
 | **Last updated** | Dec 2026 |
 
@@ -231,6 +231,8 @@ Run 2 after feedback: Topic A above neutral, B below but never hidden, C unchang
 - Freshness windows (7/21/45 days): validate on pilot data?
 
 ## Change log
+**Personal Gmail pilot, December 2026.** Foldline now runs on the owner's own mailbox with read-only access and a local model. It keeps short excerpts in a local database, which this PRD rules out for the product (B6), so that has to be resolved before anyone else uses it. The no-go for launch stands. See the [case study](Case-study.md).
+
 **Scoring audit, 17 December 2026.** Run 3 was scored again with stricter rules: headline meaning, unsure stories and cut-off text now count, and checks done by plain code are reported apart. The held-out set no longer passes. See [the eval notes](../eval/README.md#what-the-scoring-audit-changed).
 
 **v1.1, December 2026.** The offline pilot passed all 12 gates, but a product review found that the gates measured the model and not the reader.

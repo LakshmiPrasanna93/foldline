@@ -12,8 +12,8 @@
 - Relevant stories that don't fit are listed, not hidden.
 - The agent never writes to Gmail. The user makes every keep/drop decision.
 
-**Status:** prototype working · 21/21 test cases pass · LLM pilot: not all gates pass yet · user discovery is next.<br>
-**Stack:** demo: rules engine in the browser · pilot: LLM with structured JSON, run offline · planned: Gmail (read-only) and Google Sheets (state)
+**Status:** prototype working · 21/21 test cases pass · offline LLM pilot: not all gates pass yet · personal Gmail pilot running on my laptop · user discovery is next.<br>
+**Stack:** demo: rules engine in the browser · offline pilot: Gemini with structured JSON · personal pilot: Gmail (read-only), Qwen3 4B through Ollama, Python checks and SQLite
 
 **What I learned building it:** the LLM pilot passed all 12 gates while the card limit hid 7 of 17 relevant stories. The metric measured the model, not the reader. [What changed](docs/PRD.md#change-log).
 
@@ -37,15 +37,15 @@
 |---|---|
 | **My contribution** | Product Manager: problem framing, PRD, agent design, what the evals must prove, and the decision not to launch yet. |
 | **Development** | AI-assisted, under my direction. |
-| **AI in the product** | **Demo: no.** It runs on a rules engine. **Pilot: yes.** The offline pilot in [`eval/`](eval/README.md) sends fictional newsletters to an LLM. Nothing is connected to a live Gmail account. |
-| **Evidence and docs** | [PRD](docs/PRD.md) · [decision log](DECISIONS.md) · [LLM eval results](eval/README.md), including the gates that fail · 21 prototype tests and 30 pilot tests. No user testing yet. |
+| **AI in the product** | **Demo: no.** It runs on a rules engine. **Pilot: yes.** The offline pilot in [`eval/`](eval/README.md) sends fictional newsletters to an LLM. **Personal pilot: yes.** Qwen3 4B reads my own Gmail on my laptop. |
+| **Evidence and docs** | [PRD](docs/PRD.md) · [decision log](DECISIONS.md) · [LLM eval results](eval/README.md), including the gates that fail · [personal pilot case study](docs/Case-study.md) · 21 prototype tests and 30 offline pilot tests. No user testing yet. |
 
 ## Product decisions
 **Why an agent, not a filter.** It's an ongoing, multi-step workflow. The agent has to remember what was seen and where it came from, compare new items against that history, learn from feedback (ranking only, never relevance) and fit the output to the time available.
 
 | Decision | Why |
 |---|---|
-| Read-only Gmail, no storage of email bodies | Trust is the product; no send, delete, label or mark-read |
+| Read-only Gmail, no storage of email bodies in the product design | Trust is the product; no send, delete, label or mark-read |
 | Feedback changes ranking, never hides topics (weights 0.2–2.0) | Prevents a filter bubble |
 | Show what didn't fit ("7 more relevant") | A hidden story is a missed story, whatever the model score says |
 | "Unsure" section, where the user decides | Better than silently dropping borderline items |
@@ -58,7 +58,7 @@
 - **B3:** hidden instructions (prompt injection) are screened out before summarising.
 - **B4:** no Gmail writes.
 - **B5:** nothing is saved without the user.
-- **B6:** no email content is stored, only a one-line claim per story for 45 days, to spot repeats.
+- **B6:** no email content is stored, only a one-line claim per story for 45 days, to spot repeats. The personal pilot does not meet this yet: it keeps short excerpts on my laptop.
 - **B7:** Gmail is left unchanged.
 - A failed summary is retried once, then shows "Summary unavailable". It is never invented.
 
@@ -94,6 +94,22 @@ Run 3 was first scored as passing everything. A scoring audit then found headlin
 
 **Decision: go to user discovery, no-go for launch.** Full results, history and weak spots are in [`eval/`](eval/README.md).
 
+### Personal Gmail pilot
+I run Foldline on my own mailbox with Gmail read-only access and a local model, Qwen3 4B. The first version timed out because the model was also finding where each story starts. Moving that step into Python ended the timeouts. Same ten newsletters, before and after:
+
+| | First version | Revised |
+|---|---|---|
+| Active processing time | 29 min 51 s | **9 min 42 s** (about 67% lower) |
+| Model timeouts | 9 | **0** |
+| Complete drafts with checked evidence | 1 | **19** |
+| Newsletters with at least one draft | 1 of 10 | **10 of 10** |
+
+One mailbox, one replay, with laptop sleep excluded from the time. The method and its limits are in the [case study](docs/Case-study.md).
+
+![Foldline desktop reader showing fictional stories, topic filters and the quote behind each summary](docs/Foldline-sample.png)
+
+*Desktop reader, shown with fictional stories.*
+
 ### Pilot targets
 | Metric | Target |
 |---|---|
@@ -105,11 +121,12 @@ Run 3 was first scored as passing everything. A scoring audit then found headlin
 | Noise precision · merge accuracy (golden set) | ≥ 90% |
 
 ## Limitations
-- **Prototype, not production.** The demo runs a [rules engine](prototype/engine.js) over 34 fictional emails. Gmail is a read-only stand-in, and there is no LLM or Google Sheets behind it. The 21 test cases check product logic and safety boundaries on that fictional data; LLM quality is a separate question for the pilot.
+- **Prototype, not production.** The demo runs a [rules engine](prototype/engine.js) over 34 fictional emails. Its mailbox is a stand-in, and there is no LLM behind it. The 21 test cases check product logic and safety boundaries on that fictional data; LLM quality is a separate question for the pilot.
 - **The problem is not validated yet.** My working estimate is that about half of sessions lose 2–3 minutes to re-scanning, and [DISCOVERY.md](docs/DISCOVERY.md) is the plan to test it.
 - **The data is fictional, and one author wrote the emails and the labels.** An independent review of the labels is still open. With 44 items, one error moves a rate by 2–5 points.
 - **Safety false alarms are above target** (14% against ≤ 5%), and the headline-meaning check so far covers one run.
-- **Not covered yet:** live Gmail, outcome metrics (they need real readers), and feedback-driven weight changes in the LLM pilot (covered in the Phase 1 prototype).
+- **The personal pilot has one reader: me.** Its code is not in this repo. It reads at most two sections per message, so it can miss stories, and it keeps short excerpts in an unencrypted local database. A matching quote doesn't prove that a summary is fair.
+- **Not covered yet:** relevance and missed stories on real newsletters, outcome metrics (they need real readers), and feedback-driven weight changes in the LLM pilot (covered in the Phase 1 prototype).
 - **Known risks and trade-offs:**
   - Prompt injection in newsletter bodies: screened before any summarisation.
   - Feedback loop narrowing the briefing: weights are bounded, and topics are never hidden.
@@ -129,6 +146,7 @@ After that, in order:
 |---|---|---|
 | 1 · Prototype ✅ | Rules engine on fictional emails, read-only mailbox stand-in | All 21 test cases pass (met) |
 | 2a · Offline LLM pilot (in progress) | Real LLM on fictional newsletters | All gates pass on sets the prompts never saw (**not met**: unsure stories and safety false alarms) |
+| 2a+ · Personal Gmail pilot (running) | My own mailbox, local model, read-only | Relevance, missed stories and wrong merges scored on a larger sample (**not started**) |
 | 2b · Discovery | 5–8 interviews, 20 real issues, five-day concierge test | Go and stop rules in [DISCOVERY.md](docs/DISCOVERY.md) |
 | 2c · Live pilot | Forwarded issues, paid LLM plan | Outcome targets met |
 | 3 · Expand | 5-min mode, schedule, second source | Phase 2 exit met |
@@ -164,6 +182,7 @@ python run_eval.py --provider baseline        # keyword rules, no key needed
 
 ### Repo map
 - [`docs/PRD.md`](docs/PRD.md): full PRD, with a change log
+- [`docs/Case-study.md`](docs/Case-study.md): the personal Gmail pilot, what failed and what changed
 - [`docs/DISCOVERY.md`](docs/DISCOVERY.md): the plan to test the problem with real users
 - [`DECISIONS.md`](DECISIONS.md): three key product decisions, with the options, trade-offs and what would change them
 - [`prototype/`](prototype/): interactive prototype: rules engine, fictional emails and the 21 test cases
